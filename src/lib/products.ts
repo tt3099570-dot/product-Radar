@@ -1,0 +1,24 @@
+import { getCollection, type CollectionEntry } from 'astro:content';
+
+export type Product = CollectionEntry<'products'>;
+
+export async function allProducts(): Promise<Product[]> {
+  const all = await getCollection('products');
+  return all.sort((a, b) => +new Date(b.data.publishedAt) - +new Date(a.data.publishedAt));
+}
+
+/** Produits similaires : même catégorie d'abord (maillage interne automatique) */
+export function similar(all: Product[], p: Product, n = 4): Product[] {
+  const others = all.filter((x) => x.data.slug !== p.data.slug);
+  const same = others.filter((x) => x.data.categorySlug === p.data.categorySlug);
+  return [...same, ...others.filter((x) => !same.includes(x))].slice(0, n);
+}
+
+export function categories(all: Product[]) {
+  const m = new Map<string, { slug: string; name: string; count: number }>();
+  for (const p of all) {
+    const c = m.get(p.data.categorySlug) ?? { slug: p.data.categorySlug, name: p.data.category, count: 0 };
+    c.count++; m.set(c.slug, c);
+  }
+  return [...m.values()];
+}

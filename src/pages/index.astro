@@ -1,0 +1,22 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ProductCard from '../components/ProductCard.astro';
+import { allProducts, categories } from '../lib/products';
+import { SITE, url, abs } from '../lib/site';
+const all = await allProducts();
+const cats = categories(all);
+const ld = [{ '@context': 'https://schema.org', '@type': 'WebSite', name: SITE.siteName, url: abs('/') }];
+---
+<BaseLayout title={`${SITE.siteName} : avis et guides d'achat`} description={SITE.description} path="/" jsonLd={ld}>
+  <h1 class="text-3xl font-bold text-slate-900">{SITE.siteName}</h1>
+  <p class="mt-2 max-w-2xl text-slate-600">{SITE.description}</p>
+  {cats.length > 0 && (
+    <div class="mt-6 flex flex-wrap gap-2">
+      {cats.map((c) => <a href={url(`/categories/${c.slug}/`)} class="rounded-full bg-teal-100 px-3 py-1 text-sm text-teal-900 hover:bg-teal-200">{c.name} ({c.count})</a>)}
+    </div>
+  )}
+  <h2 class="mt-10 mb-4 text-xl font-semibold">Derniers avis</h2>
+  {all.length === 0 ? <p class="text-slate-500">Aucun produit publié pour le moment.</p> : (
+    <div class="grid grid-cols-2 gap-4 md:grid-cols-4">{all.slice(0, 24).map((p) => <ProductCard p={p} />)}</div>
+  )}
+</BaseLayout>

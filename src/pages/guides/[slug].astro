@@ -1,0 +1,25 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import ProductTabs from '../../components/ProductTabs.astro';
+import AffiliateButton from '../../components/AffiliateButton.astro';
+import { allProducts } from '../../lib/products';
+import { breadcrumbLd } from '../../lib/site';
+
+export async function getStaticPaths() {
+  return (await allProducts()).map((entry) => ({ params: { slug: entry.data.slug }, props: { entry } }));
+}
+const { entry } = Astro.props;
+const d = entry.data;
+const path = `/guides/${d.slug}/`;
+const crumbs = [{ name: 'Accueil', path: '/' }, { name: d.h1, path: `/produits/${d.slug}/` }, { name: "Guide d'achat", path }];
+---
+<BaseLayout title={`Guide d'achat : ${d.category} — ${d.h1}`} description={`Comment bien choisir : ${d.description}`} path={path} image={d.images[0]?.src} jsonLd={[breadcrumbLd(crumbs)]}>
+  <Breadcrumbs items={crumbs} />
+  <ProductTabs slug={d.slug} active="guides" />
+  <article class="prose prose-slate max-w-none">
+    <h1>Guide d'achat : {d.category}</h1>
+    {d.buyingGuide.map((s) => (<><h2>{s.title}</h2><p>{s.text}</p></>))}
+  </article>
+  <div class="mt-8"><AffiliateButton href={d.affiliateUrl} label={d.cta} product={d.slug} /></div>
+</BaseLayout>
