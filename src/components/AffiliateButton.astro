@@ -1,0 +1,7 @@
+---
+const { href, label, product } = Astro.props as { href: string; label: string; product: string };
+---
+<a href={href} rel="sponsored nofollow noopener" target="_blank" data-affiliate data-product={product}
+   class="inline-block rounded-lg bg-amber-500 px-6 py-3 font-semibold text-slate-900 shadow hover:bg-amber-400">
+  {label} →
+</a>

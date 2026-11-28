@@ -1,0 +1,20 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import ProductCard from '../../components/ProductCard.astro';
+import { allProducts, categories } from '../../lib/products';
+import { breadcrumbLd } from '../../lib/site';
+
+export async function getStaticPaths() {
+  const all = await allProducts();
+  return categories(all).map((c) => ({ params: { category: c.slug }, props: { cat: c, items: all.filter((p) => p.data.categorySlug === c.slug) } }));
+}
+const { cat, items } = Astro.props;
+const path = `/categories/${cat.slug}/`;
+const crumbs = [{ name: 'Accueil', path: '/' }, { name: cat.name, path }];
+---
+<BaseLayout title={`${cat.name} : avis et guides d'achat`} description={`Tous nos avis et guides d'achat dans la catégorie ${cat.name}.`} path={path} jsonLd={[breadcrumbLd(crumbs)]}>
+  <Breadcrumbs items={crumbs} />
+  <h1 class="mb-6 text-3xl font-bold text-slate-900">{cat.name}</h1>
+  <div class="grid grid-cols-2 gap-4 md:grid-cols-4">{items.map((p) => <ProductCard p={p} />)}</div>
+</BaseLayout>

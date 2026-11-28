@@ -1,0 +1,10 @@
+---
+import { url } from '../lib/site';
+const { slug, active } = Astro.props as { slug: string; active: 'produits' | 'avis' | 'guides' | 'faq' };
+const tabs = [['produits', 'Fiche produit'], ['avis', 'Avis complet'], ['guides', "Guide d'achat"], ['faq', 'FAQ']];
+---
+<nav class="mb-6 flex flex-wrap gap-2 border-b border-slate-200 pb-2" aria-label="Sections du produit">
+  {tabs.map(([k, label]) => (
+    <a href={url(`/${k}/${slug}/`)} class:list={['rounded-md px-3 py-1.5 text-sm font-medium', active === k ? 'bg-teal-700 text-white' : 'text-slate-600 hover:bg-slate-100']}>{label}</a>
+  ))}
+</nav>

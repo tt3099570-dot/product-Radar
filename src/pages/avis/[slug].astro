@@ -1,0 +1,35 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import ProductTabs from '../../components/ProductTabs.astro';
+import AffiliateButton from '../../components/AffiliateButton.astro';
+import { allProducts } from '../../lib/products';
+import { abs, url, dateFr, breadcrumbLd } from '../../lib/site';
+
+export async function getStaticPaths() {
+  return (await allProducts()).map((entry) => ({ params: { slug: entry.data.slug }, props: { entry } }));
+}
+const { entry } = Astro.props;
+const d = entry.data;
+const { Content } = await render(entry);
+const path = `/avis/${d.slug}/`;
+const crumbs = [{ name: 'Accueil', path: '/' }, { name: d.h1, path: `/produits/${d.slug}/` }, { name: 'Avis complet', path }];
+const article = { '@context': 'https://schema.org', '@type': 'Article', headline: `${d.h1} : avis complet`, description: d.description,
+  image: d.images[0] ? abs(d.images[0].src) : undefined, datePublished: d.publishedAt, dateModified: d.updatedAt, mainEntityOfPage: abs(path) };
+---
+<BaseLayout title={`${d.h1} : avis complet`} description={d.description} path={path} image={d.images[0]?.src} type="article" jsonLd={[article, breadcrumbLd(crumbs)]}>
+  <Breadcrumbs items={crumbs} />
+  <ProductTabs slug={d.slug} active="avis" />
+  <article class="prose prose-slate max-w-none">
+    <h1>{d.h1} : avis complet</h1>
+    <p class="text-sm text-slate-500">Mis à jour le {dateFr(d.updatedAt)}</p>
+    <p class="lead">{d.intro}</p>
+    {d.images[0] && <img src={url(d.images[0].src)} alt={d.images[0].alt} width="600" height="600" loading="lazy" />}
+    <Content />
+    <h2>Avantages et inconvénients</h2>
+    <h3>Avantages</h3><ul>{d.pros.map((x) => <li>{x}</li>)}</ul>
+    <h3>Inconvénients</h3><ul>{d.cons.map((x) => <li>{x}</li>)}</ul>
+  </article>
+  <div class="mt-8"><AffiliateButton href={d.affiliateUrl} label={d.cta} product={d.slug} /></div>
+</BaseLayout>

@@ -1,0 +1,14 @@
+---
+import { url, money } from '../lib/site';
+import type { Product } from '../lib/products';
+const { p } = Astro.props as { p: Product };
+const d = p.data, img = d.images[0];
+---
+<a href={url(`/produits/${d.slug}/`)} class="group block overflow-hidden rounded-xl border border-slate-200 bg-white hover:shadow-md">
+  {img && <img src={url(img.src)} alt={img.alt} loading="lazy" width="400" height="400" class="aspect-square w-full object-contain bg-white p-4" />}
+  <div class="p-4">
+    <p class="text-xs uppercase tracking-wide text-teal-700">{d.category}</p>
+    <h3 class="mt-1 font-semibold text-slate-900 group-hover:underline">{d.h1}</h3>
+    {d.price && <p class="mt-2 text-sm text-slate-600">{money(d.price, d.currency)}</p>}
+  </div>
+</a>

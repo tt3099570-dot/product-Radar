@@ -1,0 +1,30 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import ProductTabs from '../../components/ProductTabs.astro';
+import { allProducts } from '../../lib/products';
+import { breadcrumbLd } from '../../lib/site';
+
+export async function getStaticPaths() {
+  return (await allProducts()).map((entry) => ({ params: { slug: entry.data.slug }, props: { entry } }));
+}
+const { entry } = Astro.props;
+const d = entry.data;
+const path = `/faq/${d.slug}/`;
+const crumbs = [{ name: 'Accueil', path: '/' }, { name: d.h1, path: `/produits/${d.slug}/` }, { name: 'FAQ', path }];
+const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage',
+  mainEntity: d.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
+---
+<BaseLayout title={`FAQ ${d.h1} : vos questions`} description={`Questions fréquentes sur ${d.h1} : prix, caractéristiques, usage.`} path={path} image={d.images[0]?.src} jsonLd={[faqLd, breadcrumbLd(crumbs)]}>
+  <Breadcrumbs items={crumbs} />
+  <ProductTabs slug={d.slug} active="faq" />
+  <h1 class="mb-6 text-3xl font-bold text-slate-900">FAQ : {d.h1}</h1>
+  <div class="space-y-3">
+    {d.faq.map((f) => (
+      <details class="rounded-lg border border-slate-200 bg-white p-4" open>
+        <summary class="cursor-pointer font-medium">{f.q}</summary>
+        <p class="mt-2 text-slate-600">{f.a}</p>
+      </details>
+    ))}
+  </div>
+</BaseLayout>
