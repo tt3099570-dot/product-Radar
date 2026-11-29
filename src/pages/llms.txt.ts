@@ -1,0 +1,16 @@
+import type { APIRoute } from 'astro';
+import { allProducts } from '../lib/products';
+import { SITE, abs } from '../lib/site';
+
+// Fichier d'orientation pour les assistants IA (convention llms.txt) : résumé du site + liste des pages.
+export const GET: APIRoute = async () => {
+  const all = await allProducts();
+  const lines = [
+    `# ${SITE.siteName}`, '', `> ${SITE.description}`, '',
+    'Bons plans et promotions sélectionnés sur Amazon. Les prix sont datés ; seul le prix affiché sur Amazon fait foi. Les liens sont affiliés.', '',
+    '## Bons plans',
+    ...all.map((p) => `- [${p.data.h1}](${abs(`/produits/${p.data.slug}/`)}): ${(p.data.summary || p.data.description).replace(/\s+/g, ' ').slice(0, 200)}`),
+    '',
+  ];
+  return new Response(lines.join('\n'), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+};

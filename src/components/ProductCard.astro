@@ -4,11 +4,17 @@ import type { Product } from '../lib/products';
 const { p } = Astro.props as { p: Product };
 const d = p.data, img = d.images[0];
 ---
-<a href={url(`/produits/${d.slug}/`)} class="group block overflow-hidden rounded-xl border border-slate-200 bg-white hover:shadow-md">
-  {img && <img src={url(img.src)} alt={img.alt} loading="lazy" width="400" height="400" class="aspect-square w-full object-contain bg-white p-4" />}
+<a href={url(`/produits/${d.slug}/`)} class="group relative block overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:shadow-lg">
+  {d.discountPct && <span class="absolute left-3 top-3 z-10 rounded-full bg-rose-600 px-2.5 py-1 text-xs font-bold text-white shadow">-{d.discountPct}%</span>}
+  {img && <img src={url(img.src)} alt={img.alt} loading="lazy" width="400" height="400" class="aspect-square w-full bg-white object-contain p-4" />}
   <div class="p-4">
-    <p class="text-xs uppercase tracking-wide text-teal-700">{d.category}</p>
-    <h3 class="mt-1 font-semibold text-slate-900 group-hover:underline">{d.h1}</h3>
-    {d.price && <p class="mt-2 text-sm text-slate-600">{money(d.price, d.currency)}</p>}
+    <p class="text-xs font-medium uppercase tracking-wide text-teal-700">{d.category}</p>
+    <h3 class="mt-1 line-clamp-2 font-semibold text-slate-900 group-hover:underline">{d.h1}</h3>
+    {d.price && (
+      <p class="mt-2 flex items-baseline gap-2">
+        <span class="text-lg font-bold text-slate-900">{money(d.price, d.currency)}</span>
+        {d.listPrice && <span class="text-sm text-slate-400 line-through">{money(d.listPrice, d.currency)}</span>}
+      </p>
+    )}
   </div>
 </a>

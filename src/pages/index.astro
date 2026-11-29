@@ -15,8 +15,8 @@ const ld = [{ '@context': 'https://schema.org', '@type': 'WebSite', name: SITE.s
       {cats.map((c) => <a href={url(`/categories/${c.slug}/`)} class="rounded-full bg-teal-100 px-3 py-1 text-sm text-teal-900 hover:bg-teal-200">{c.name} ({c.count})</a>)}
     </div>
   )}
-  <h2 class="mt-10 mb-4 text-xl font-semibold">Derniers avis</h2>
-  {all.length === 0 ? <p class="text-slate-500">Aucun produit publié pour le moment.</p> : (
+  <h2 class="mt-10 mb-4 text-xl font-semibold">Les derniers bons plans</h2>
+  {all.length === 0 ? <p class="text-slate-500">Aucun bon plan publié pour le moment.</p> : (
     <div class="grid grid-cols-2 gap-4 md:grid-cols-4">{all.slice(0, 24).map((p) => <ProductCard p={p} />)}</div>
   )}
 </BaseLayout>
