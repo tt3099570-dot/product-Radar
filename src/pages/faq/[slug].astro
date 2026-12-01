@@ -15,7 +15,7 @@ const crumbs = [{ name: 'Accueil', path: '/' }, { name: d.h1, path: `/produits/$
 const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage',
   mainEntity: d.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
 ---
-<BaseLayout title={`FAQ ${d.h1} : vos questions`} description={`Questions fréquentes sur ${d.h1} : prix, caractéristiques, usage.`} path={path} image={d.images[0]?.src} jsonLd={[faqLd, breadcrumbLd(crumbs)]}>
+<BaseLayout noindex title={`FAQ ${d.h1} : vos questions`} description={`Questions fréquentes sur ${d.h1} : prix, caractéristiques, usage.`} path={path} image={d.images[0]?.src} jsonLd={[faqLd, breadcrumbLd(crumbs)]}>
   <Breadcrumbs items={crumbs} />
   <ProductTabs slug={d.slug} active="faq" />
   <h1 class="mb-6 text-3xl font-bold text-slate-900">FAQ : {d.h1}</h1>

@@ -4,7 +4,8 @@ export type Product = CollectionEntry<'products'>;
 
 export async function allProducts(): Promise<Product[]> {
   const all = await getCollection('products');
-  return all.sort((a, b) => +new Date(b.data.publishedAt) - +new Date(a.data.publishedAt));
+  const ended = (p: Product) => (p.data.offerStatus === 'ended' ? 1 : 0);
+  return all.sort((a, b) => ended(a) - ended(b) || +new Date(b.data.updatedAt) - +new Date(a.data.updatedAt));
 }
 
 /** Produits similaires : même catégorie d'abord (maillage interne automatique) */

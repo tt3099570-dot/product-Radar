@@ -18,6 +18,7 @@ const products = defineCollection({
     pros: z.array(z.string()), cons: z.array(z.string()),
     faq: z.array(z.object({ q: z.string(), a: z.string() })),
     buyingGuide: z.array(z.object({ title: z.string(), text: z.string() })),
+    offerStatus: z.enum(['active', 'ended', 'unknown']).default('active'),
     cta: z.string(), keywords: z.array(z.string()).default([]),
     publishedAt: z.string(), updatedAt: z.string(),
   }),

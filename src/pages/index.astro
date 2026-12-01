@@ -7,7 +7,7 @@ const all = await allProducts();
 const cats = categories(all);
 const ld = [{ '@context': 'https://schema.org', '@type': 'WebSite', name: SITE.siteName, url: abs('/') }];
 ---
-<BaseLayout title={`${SITE.siteName} : avis et guides d'achat`} description={SITE.description} path="/" jsonLd={ld}>
+<BaseLayout title={`${SITE.siteName} : bons plans et promos Amazon du jour`} description={SITE.description} path="/" jsonLd={ld}>
   <h1 class="text-3xl font-bold text-slate-900">{SITE.siteName}</h1>
   <p class="mt-2 max-w-2xl text-slate-600">{SITE.description}</p>
   {cats.length > 0 && (

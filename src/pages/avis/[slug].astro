@@ -22,6 +22,7 @@ const article = { '@context': 'https://schema.org', '@type': 'Article', headline
   <Breadcrumbs items={crumbs} />
   <ProductTabs slug={d.slug} active="avis" />
   <article class="prose prose-slate max-w-none">
+    {d.offerStatus === 'ended' && <blockquote><strong>Offre terminée ou indisponible</strong> lors de notre dernière vérification ({dateFr(d.priceDate)}). Vérifiez le prix actuel sur Amazon.</blockquote>}
     <h1>{d.h1} : avis complet</h1>
     <p class="text-sm text-slate-500">Mis à jour le {dateFr(d.updatedAt)}</p>
     <p class="lead">{d.intro}</p>

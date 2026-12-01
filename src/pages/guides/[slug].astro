@@ -14,7 +14,7 @@ const d = entry.data;
 const path = `/guides/${d.slug}/`;
 const crumbs = [{ name: 'Accueil', path: '/' }, { name: d.h1, path: `/produits/${d.slug}/` }, { name: "Guide d'achat", path }];
 ---
-<BaseLayout title={`Guide d'achat : ${d.category} — ${d.h1}`} description={`Comment bien choisir : ${d.description}`} path={path} image={d.images[0]?.src} jsonLd={[breadcrumbLd(crumbs)]}>
+<BaseLayout noindex title={`Guide d'achat : ${d.category} — ${d.h1}`} description={`Comment bien choisir : ${d.description}`} path={path} image={d.images[0]?.src} jsonLd={[breadcrumbLd(crumbs)]}>
   <Breadcrumbs items={crumbs} />
   <ProductTabs slug={d.slug} active="guides" />
   <article class="prose prose-slate max-w-none">
