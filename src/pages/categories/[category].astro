@@ -3,18 +3,32 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import ProductCard from '../../components/ProductCard.astro';
 import { allProducts, categories } from '../../lib/products';
-import { breadcrumbLd } from '../../lib/site';
+import { abs, url, breadcrumbLd } from '../../lib/site';
 
 export async function getStaticPaths() {
   const all = await allProducts();
-  return categories(all).map((c) => ({ params: { category: c.slug }, props: { cat: c, items: all.filter((p) => p.data.categorySlug === c.slug) } }));
+  return categories(all).map((c) => ({ params: { category: c.slug }, props: { cat: c, items: all.filter((p) => p.data.categorySlug === c.slug), cats: categories(all) } }));
 }
-const { cat, items } = Astro.props;
+const { cat, items, cats } = Astro.props;
 const path = `/categories/${cat.slug}/`;
 const crumbs = [{ name: 'Accueil', path: '/' }, { name: cat.name, path }];
+const groups = new Map<string, typeof items>();
+for (const p of items) { const k = p.data.subcategory || 'Autres'; groups.set(k, [...(groups.get(k) ?? []), p]); }
+const active = items.filter((p) => p.data.offerStatus !== 'ended').length;
+const list = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${cat.name} : bons plans et promos`, url: abs(path),
+  mainEntity: { '@type': 'ItemList', itemListElement: items.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(`/produits/${p.data.slug}/`), name: p.data.h1 })) } };
 ---
-<BaseLayout title={`${cat.name} : avis et guides d'achat`} description={`Tous nos avis et guides d'achat dans la catégorie ${cat.name}.`} path={path} jsonLd={[breadcrumbLd(crumbs)]}>
+<BaseLayout title={`${cat.name} : bons plans et promos du moment`} description={`Notre sélection de bons plans ${cat.name.toLowerCase()} sur Amazon : ${items.length} produit(s) vérifiés, avec avis, caractéristiques et prix datés.`} path={path} jsonLd={[list, breadcrumbLd(crumbs)]}>
   <Breadcrumbs items={crumbs} />
-  <h1 class="mb-6 text-3xl font-bold text-slate-900">{cat.name}</h1>
-  <div class="grid grid-cols-2 gap-4 md:grid-cols-4">{items.map((p) => <ProductCard p={p} />)}</div>
+  <h1 class="text-3xl font-bold text-slate-900">{cat.name} : bons plans et promos</h1>
+  <p class="mt-2 max-w-3xl text-slate-600">Retrouvez notre sélection de bons plans {cat.name.toLowerCase()} : {active} offre(s) actuellement valides sur {items.length}. Chaque fiche présente les caractéristiques, les avantages, les points à vérifier et le prix vérifié à la date indiquée.</p>
+  <div class="mt-4 flex flex-wrap gap-2">
+    {cats.filter((c) => c.slug !== cat.slug).map((c) => <a href={url(`/categories/${c.slug}/`)} class="rounded-full bg-teal-100 px-3 py-1 text-sm text-teal-900 hover:bg-teal-200">{c.name}</a>)}
+  </div>
+  {[...groups.entries()].map(([name, list]) => (
+    <section class="mt-10">
+      {groups.size > 1 && <h2 class="mb-4 text-xl font-semibold text-slate-900">{name}</h2>}
+      <div class="grid grid-cols-2 gap-4 md:grid-cols-4">{list.map((p) => <ProductCard p={p} />)}</div>
+    </section>
+  ))}
 </BaseLayout>

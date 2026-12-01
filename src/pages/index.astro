@@ -5,7 +5,8 @@ import { allProducts, categories } from '../lib/products';
 import { SITE, url, abs } from '../lib/site';
 const all = await allProducts();
 const cats = categories(all);
-const ld = [{ '@context': 'https://schema.org', '@type': 'WebSite', name: SITE.siteName, url: abs('/') }];
+const ld = [{ '@context': 'https://schema.org', '@type': 'WebSite', name: SITE.siteName, url: abs('/'), inLanguage: SITE.lang },
+  { '@context': 'https://schema.org', '@type': 'Organization', name: SITE.siteName, url: abs('/'), description: SITE.description }];
 ---
 <BaseLayout title={`${SITE.siteName} : bons plans et promos Amazon du jour`} description={SITE.description} path="/" jsonLd={ld}>
   <h1 class="text-3xl font-bold text-slate-900">{SITE.siteName}</h1>

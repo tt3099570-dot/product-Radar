@@ -6,10 +6,10 @@ const products = defineCollection({
   schema: z.object({
     title: z.string(), seoTitle: z.string(), description: z.string(), slug: z.string(),
     h1: z.string(), intro: z.string(), asin: z.string().default(''), brand: z.string().default(''),
-    category: z.string(), categorySlug: z.string(),
+    category: z.string(), categorySlug: z.string(), subcategory: z.string().default(''),
     price: z.string().optional(), listPrice: z.string().optional(), discountPct: z.number().optional(),
     summary: z.string().default(''), dealPitch: z.string().default(''),
-    forWho: z.array(z.string()).default([]), notFor: z.array(z.string()).default([]),
+    useCases: z.array(z.string()).default([]), forWho: z.array(z.string()).default([]), notFor: z.array(z.string()).default([]),
     currency: z.string().default('EUR'), priceDate: z.string().optional(),
     rating: z.number().optional(), reviews: z.number().optional(),
     affiliateUrl: z.string().url(),

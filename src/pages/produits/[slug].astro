@@ -1,10 +1,10 @@
 ---
+import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import ProductTabs from '../../components/ProductTabs.astro';
-import AffiliateButton from '../../components/AffiliateButton.astro';
 import ProductCard from '../../components/ProductCard.astro';
 import Gallery from '../../components/Gallery.astro';
+import H3 from '../../components/H3.astro';
 import { allProducts, similar } from '../../lib/products';
 import { url, abs, money, dateFr, breadcrumbLd } from '../../lib/site';
 
@@ -14,21 +14,62 @@ export async function getStaticPaths() {
 }
 const { entry, all } = Astro.props;
 const d = entry.data;
+const { Content } = await render(entry);
 const path = `/produits/${d.slug}/`;
-const crumbs = [{ name: 'Accueil', path: '/' }, { name: d.category, path: `/categories/${d.categorySlug}/` }, { name: d.h1, path }];
 const ended = d.offerStatus === 'ended';
+const kind = d.subcategory || d.category;
+const crumbs = [{ name: 'Accueil', path: '/' }, { name: d.category, path: `/categories/${d.categorySlug}/` }, { name: d.h1, path }];
+
 const product: Record<string, unknown> = {
-  '@context': 'https://schema.org', '@type': 'Product', name: d.title, description: d.summary || d.description,
-  image: d.images.map((i) => abs(i.src)), url: abs(path),
+  '@context': 'https://schema.org', '@type': 'Product', '@id': abs(path) + '#product', name: d.title, description: d.summary || d.description,
+  image: d.images.map((i) => abs(i.src)), url: abs(path), category: [d.category, d.subcategory].filter(Boolean).join(' > '),
   ...(d.brand && { brand: { '@type': 'Brand', name: d.brand } }),
   ...(d.asin && { sku: d.asin }),
+  ...(Object.keys(d.specs).length > 0 && { additionalProperty: Object.entries(d.specs).slice(0, 12).map(([k, v]) => ({ '@type': 'PropertyValue', name: k, value: v })) }),
   ...(d.price && { offers: { '@type': 'Offer', price: d.price, priceCurrency: d.currency, url: abs(path), availability: ended ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock' } }),
 };
+const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: d.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
+const pageLd = { '@context': 'https://schema.org', '@type': 'WebPage', '@id': abs(path), url: abs(path), name: d.seoTitle, description: d.description,
+  datePublished: d.publishedAt, dateModified: d.updatedAt, inLanguage: 'fr', mainEntity: { '@id': abs(path) + '#product' } };
+
 const paragraphs = d.dealPitch.split(/\n\s*\n/).filter(Boolean);
+const hasPros = d.pros.length > 0 || d.cons.length > 0;
+const sections = [
+  paragraphs.length > 0 && !ended && ['bon-plan', 'Bon plan'],
+  d.useCases.length > 0 && ['usages', 'Usages'],
+  (d.forWho.length > 0 || d.notFor.length > 0) && ['pour-qui', 'Pour qui ?'],
+  hasPros && ['avantages', 'Avantages'],
+  Object.keys(d.specs).length > 0 && ['caracteristiques', 'Caractéristiques'],
+  ['avis', 'Avis'],
+  d.buyingGuide.length > 0 && ['guide', "Guide d'achat"],
+  d.faq.length > 0 && ['faq', 'FAQ'],
+].filter(Boolean) as [string, string][];
 ---
-<BaseLayout title={d.seoTitle} description={d.description} path={path} image={d.images[0]?.src} type="article" jsonLd={[product, breadcrumbLd(crumbs)]}>
+<BaseLayout title={d.seoTitle} description={d.description} path={path} image={d.images[0]?.src} type="article" jsonLd={[product, pageLd, faqLd, breadcrumbLd(crumbs)]}>
   <Breadcrumbs items={crumbs} />
-  <ProductTabs slug={d.slug} active="produits" />
+
+  <!-- Barre collante : produit, prix et bouton Amazon toujours visibles + sommaire de la page -->
+  <div class="sticky top-0 z-30 -mx-4 mb-6 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur">
+    <div class="flex items-center justify-between gap-3 px-4 py-2.5">
+      <div class="min-w-0">
+        <p class="truncate text-sm font-semibold text-slate-900">{d.h1}</p>
+        <p class="flex flex-wrap items-baseline gap-x-2 text-sm">
+          {ended ? <span class="font-semibold text-slate-500">Offre terminée</span> : (<>
+            {d.price && <span class="font-bold text-slate-900">{money(d.price, d.currency)}</span>}
+            {d.listPrice && <span class="text-xs text-slate-400 line-through">{money(d.listPrice, d.currency)}</span>}
+            {d.discountPct && <span class="rounded bg-rose-600 px-1.5 py-0.5 text-xs font-bold text-white">-{d.discountPct}%</span>}
+          </>)}
+        </p>
+      </div>
+      <a href={d.affiliateUrl} rel="sponsored nofollow noopener" target="_blank" data-affiliate data-product={d.slug}
+         class="shrink-0 rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-900 shadow hover:bg-amber-400">
+        {ended ? 'Vérifier sur Amazon' : 'Voir sur Amazon'} →
+      </a>
+    </div>
+    <nav class="flex gap-1 overflow-x-auto px-4 pb-2 text-sm" aria-label="Sommaire de la page" data-toc>
+      {sections.map(([id, label]) => <a href={`#${id}`} class="shrink-0 rounded-md px-2.5 py-1 text-slate-600 hover:bg-slate-100 aria-[current=true]:bg-teal-700 aria-[current=true]:text-white">{label}</a>)}
+    </nav>
+  </div>
 
   {ended && (
     <div class="mb-4 rounded-xl border border-slate-300 bg-slate-100 p-4 text-slate-700" role="status">
@@ -36,26 +77,21 @@ const paragraphs = d.dealPitch.split(/\n\s*\n/).filter(Boolean);
       <p class="mt-1 text-sm">La promotion n'était plus visible lors de notre dernière vérification ({dateFr(d.priceDate)}). Le prix peut avoir changé : consultez la page Amazon pour connaître l'offre actuelle.</p>
     </div>
   )}
+
   <div class="flex flex-wrap items-center gap-2">
     {ended
       ? <span class="rounded-full bg-slate-600 px-3 py-1 text-xs font-bold uppercase tracking-wide text-white">Offre terminée</span>
       : <span class="rounded-full bg-rose-600 px-3 py-1 text-xs font-bold uppercase tracking-wide text-white">🔥 Bon plan</span>}
-    {d.discountPct && !ended && <span class="rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-700">-{d.discountPct}%</span>}
     <a href={url(`/categories/${d.categorySlug}/`)} class="rounded-full bg-teal-100 px-3 py-1 text-xs font-medium text-teal-800 hover:bg-teal-200">{d.category}</a>
+    {d.subcategory && <span class="rounded-full bg-slate-200 px-3 py-1 text-xs font-medium text-slate-700">{d.subcategory}</span>}
   </div>
   <h1 class="mt-3 text-2xl font-extrabold leading-tight text-slate-900 md:text-4xl">{d.h1}</h1>
+  <p class="mt-1 text-xs text-slate-500">Page mise à jour le <time datetime={d.updatedAt}>{dateFr(d.updatedAt)}</time>{d.price && <> · prix vérifié le <time datetime={d.priceDate}>{dateFr(d.priceDate)}</time></>}</p>
 
-  {(d.summary || d.intro) && (
-    <div class="mt-4 rounded-xl border-l-4 border-teal-600 bg-teal-50 p-4 text-slate-800">
-      <p class="text-xs font-bold uppercase tracking-wide text-teal-800">En bref</p>
-      <p class="mt-1">{d.summary || d.intro}</p>
-    </div>
-  )}
-
-  <div class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+  <div class="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
     <Gallery images={d.images} name={d.h1} />
-    <aside>
-      <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:sticky lg:top-6">
+    <aside class="space-y-4">
+      <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         {d.price && (
           <div class="flex flex-wrap items-baseline gap-3">
             <span class:list={['text-4xl font-extrabold', ended ? 'text-slate-400 line-through' : 'text-slate-900']}>{money(d.price, d.currency)}</span>
@@ -63,67 +99,109 @@ const paragraphs = d.dealPitch.split(/\n\s*\n/).filter(Boolean);
             {d.discountPct && !ended && <span class="rounded-md bg-rose-600 px-2 py-0.5 text-sm font-bold text-white">-{d.discountPct}%</span>}
           </div>
         )}
-        {d.price && <p class="mt-1 text-xs text-slate-500">Prix vérifié le <time datetime={d.priceDate}>{dateFr(d.priceDate)}</time> — les promos évoluent vite, vérifiez l'offre en cours.</p>}
+        {d.price && <p class="mt-1 text-xs text-slate-500">Prix vérifié le {dateFr(d.priceDate)} — les promos évoluent vite : vérifiez l'offre en cours.</p>}
         {d.rating && <p class="mt-3 text-sm text-slate-600"><span class="text-amber-500">★</span> {d.rating.toFixed(1)}/5{d.reviews ? ` · ${d.reviews} avis sur Amazon` : ''}</p>}
-        <div class="mt-5"><AffiliateButton href={d.affiliateUrl} label={ended ? 'Vérifier la disponibilité sur Amazon' : d.cta} product={d.slug} /></div>
-        <ul class="mt-4 space-y-1 text-sm text-slate-600">
-          <li>✓ Achat directement sur Amazon</li>
-          <li>✓ Lien affilié : commission pour nous, sans surcoût pour vous</li>
-        </ul>
-        {d.pros.length > 0 && (
-          <div class="mt-5 border-t border-slate-100 pt-4">
-            <p class="text-sm font-semibold text-slate-900">Les points forts</p>
-            <ul class="mt-2 space-y-1.5 text-sm">{d.pros.slice(0, 4).map((x) => <li class="flex gap-2"><span class="text-emerald-600">✔</span><span>{x}</span></li>)}</ul>
-          </div>
-        )}
+        <a href={d.affiliateUrl} rel="sponsored nofollow noopener" target="_blank" data-affiliate data-product={d.slug}
+           class="mt-5 block rounded-lg bg-amber-500 px-6 py-3 text-center font-semibold text-slate-900 shadow hover:bg-amber-400">
+          {ended ? 'Vérifier la disponibilité sur Amazon' : d.cta} →
+        </a>
+        <p class="mt-3 text-xs text-slate-500">Lien affilié : nous touchons une commission, sans surcoût pour vous.</p>
       </div>
+      {(d.summary || d.intro) && (
+        <div class="rounded-xl border-l-4 border-teal-600 bg-teal-50 p-4 text-slate-800">
+          <p class="text-xs font-bold uppercase tracking-wide text-teal-800">En bref</p>
+          <p class="mt-1 text-sm leading-relaxed">{d.summary || d.intro}</p>
+        </div>
+      )}
+      {d.pros.length > 0 && (
+        <div class="rounded-2xl bg-white p-5 ring-1 ring-slate-200">
+          <p class="text-sm font-semibold text-slate-900">Les points forts</p>
+          <ul class="mt-2 space-y-1.5 text-sm">{d.pros.slice(0, 4).map((x) => <li class="flex gap-2"><span class="text-emerald-600">✔</span><span>{x}</span></li>)}</ul>
+        </div>
+      )}
     </aside>
   </div>
 
-  {paragraphs.length > 0 && !ended && (
-    <section class="mt-12 rounded-2xl bg-gradient-to-br from-amber-50 to-rose-50 p-6 ring-1 ring-amber-200">
-      <h2 class="text-xl font-bold text-slate-900">Pourquoi c'est un bon plan</h2>
-      <div class="mt-3 space-y-3 text-slate-700">{paragraphs.map((t) => <p>{t}</p>)}</div>
+  <div class="mt-12 space-y-12">
+    {paragraphs.length > 0 && !ended && (
+      <section id="bon-plan" class="scroll-mt-28 rounded-2xl bg-gradient-to-br from-amber-50 to-rose-50 p-6 ring-1 ring-amber-200">
+        <h2 class="text-xl font-bold text-slate-900">Pourquoi {d.h1} est un bon plan</h2>
+        <div class="mt-3 space-y-3 text-slate-700">{paragraphs.map((t) => <p>{t}</p>)}</div>
+      </section>
+    )}
+
+    {d.useCases.length > 0 && (
+      <section id="usages" class="scroll-mt-28">
+        <h2 class="mb-3 text-xl font-bold text-slate-900">Dans quels cas utiliser {d.h1} ?</h2>
+        <ul class="space-y-2 text-slate-700">{d.useCases.map((x) => <li class="flex gap-2"><span class="text-teal-600">→</span><span>{x}</span></li>)}</ul>
+      </section>
+    )}
+
+    {(d.forWho.length > 0 || d.notFor.length > 0) && (
+      <section id="pour-qui" class="scroll-mt-28">
+        <h2 class="mb-3 text-xl font-bold text-slate-900">Pour qui {d.h1} est-il adapté ?</h2>
+        <div class="grid gap-6 md:grid-cols-2">
+          {d.forWho.length > 0 && <div class="rounded-2xl bg-white p-5 ring-1 ring-slate-200"><ul class="space-y-1.5 text-sm">{d.forWho.map((x) => <li class="flex gap-2"><span class="text-teal-600">→</span><span>{x}</span></li>)}</ul></div>}
+          {d.notFor.length > 0 && <div class="rounded-2xl bg-white p-5 ring-1 ring-slate-200"><ul class="space-y-1.5 text-sm">{d.notFor.map((x) => <li class="flex gap-2"><span class="text-rose-500">✕</span><span>{x}</span></li>)}</ul></div>}
+        </div>
+      </section>
+    )}
+
+    {hasPros && (
+      <section id="avantages" class="scroll-mt-28">
+        <h2 class="mb-3 text-xl font-bold text-slate-900">Quels sont les avantages et inconvénients de {d.h1} ?</h2>
+        <div class="grid gap-6 md:grid-cols-2">
+          <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5"><h3 class="font-semibold text-emerald-900">Avantages</h3>
+            <ul class="mt-2 list-disc space-y-1 pl-5 text-sm">{d.pros.map((x) => <li>{x}</li>)}</ul></div>
+          <div class="rounded-2xl border border-rose-200 bg-rose-50 p-5"><h3 class="font-semibold text-rose-900">Points à vérifier</h3>
+            <ul class="mt-2 list-disc space-y-1 pl-5 text-sm">{d.cons.map((x) => <li>{x}</li>)}</ul></div>
+        </div>
+      </section>
+    )}
+
+    {Object.keys(d.specs).length > 0 && (
+      <section id="caracteristiques" class="scroll-mt-28">
+        <h2 class="mb-3 text-xl font-bold text-slate-900">Quelles sont les caractéristiques de {d.h1} ?</h2>
+        <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white"><table class="w-full text-sm"><tbody>
+          {Object.entries(d.specs).map(([k, v]) => <tr class="border-b border-slate-100 last:border-0"><th class="w-1/3 bg-slate-50 px-4 py-2 text-left font-medium">{k}</th><td class="px-4 py-2">{v}</td></tr>)}
+        </tbody></table></div>
+      </section>
+    )}
+
+    <section id="avis" class="scroll-mt-28">
+      <h2 class="mb-3 text-xl font-bold text-slate-900">Notre avis sur {d.h1}</h2>
+      <article class="prose prose-slate max-w-none"><Content components={{ h2: H3 }} /></article>
     </section>
-  )}
 
-  <section class="mt-10 grid gap-6 md:grid-cols-2">
-    <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5"><h2 class="font-semibold text-emerald-900">Avantages</h2>
-      <ul class="mt-2 list-disc space-y-1 pl-5 text-sm">{d.pros.map((x) => <li>{x}</li>)}</ul></div>
-    <div class="rounded-2xl border border-rose-200 bg-rose-50 p-5"><h2 class="font-semibold text-rose-900">Points à vérifier</h2>
-      <ul class="mt-2 list-disc space-y-1 pl-5 text-sm">{d.cons.map((x) => <li>{x}</li>)}</ul></div>
-  </section>
+    {d.buyingGuide.length > 0 && (
+      <section id="guide" class="scroll-mt-28">
+        <h2 class="mb-3 text-xl font-bold text-slate-900">Comment bien choisir : {kind.toLowerCase()}</h2>
+        <div class="prose prose-slate max-w-none">{d.buyingGuide.map((s) => (<><h3>{s.title}</h3><p>{s.text}</p></>))}</div>
+      </section>
+    )}
 
-  {(d.forWho.length > 0 || d.notFor.length > 0) && (
-    <section class="mt-6 grid gap-6 md:grid-cols-2">
-      {d.forWho.length > 0 && <div class="rounded-2xl bg-white p-5 ring-1 ring-slate-200"><h2 class="font-semibold">Pour qui ?</h2><ul class="mt-2 space-y-1.5 text-sm">{d.forWho.map((x) => <li class="flex gap-2"><span class="text-teal-600">→</span><span>{x}</span></li>)}</ul></div>}
-      {d.notFor.length > 0 && <div class="rounded-2xl bg-white p-5 ring-1 ring-slate-200"><h2 class="font-semibold">Pas pour vous si…</h2><ul class="mt-2 space-y-1.5 text-sm">{d.notFor.map((x) => <li class="flex gap-2"><span class="text-rose-500">✕</span><span>{x}</span></li>)}</ul></div>}
+    {d.faq.length > 0 && (
+      <section id="faq" class="scroll-mt-28">
+        <h2 class="mb-3 text-xl font-bold text-slate-900">Questions fréquentes sur {d.h1}</h2>
+        <div class="space-y-3">{d.faq.map((f) => (
+          <div class="rounded-xl border border-slate-200 bg-white p-4"><h3 class="font-semibold text-slate-900">{f.q}</h3><p class="mt-1 text-slate-600">{f.a}</p></div>
+        ))}</div>
+      </section>
+    )}
+
+    <section>
+      <h2 class="mb-4 text-xl font-bold text-slate-900">Autres bons plans {kind.toLowerCase()}</h2>
+      <div class="grid grid-cols-2 gap-4 md:grid-cols-4">{similar(all, entry).map((p) => <ProductCard p={p} />)}</div>
     </section>
-  )}
-
-  {Object.keys(d.specs).length > 0 && (
-    <section class="mt-10"><h2 class="mb-3 text-xl font-semibold">Caractéristiques techniques</h2>
-      <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white"><table class="w-full text-sm"><tbody>
-        {Object.entries(d.specs).map(([k, v]) => <tr class="border-b border-slate-100 last:border-0"><th class="w-1/3 bg-slate-50 px-4 py-2 text-left font-medium">{k}</th><td class="px-4 py-2">{v}</td></tr>)}
-      </tbody></table></div></section>
-  )}
-
-  <section class="mt-10">
-    <h2 class="mb-3 text-xl font-semibold">Questions fréquentes</h2>
-    <div class="space-y-2">{d.faq.slice(0, 3).map((f) => (
-      <details class="rounded-xl border border-slate-200 bg-white p-4"><summary class="cursor-pointer font-medium">{f.q}</summary><p class="mt-2 text-slate-600">{f.a}</p></details>
-    ))}</div>
-    <p class="mt-3 text-sm"><a class="font-medium text-teal-700 underline" href={url(`/faq/${d.slug}/`)}>Toutes les questions</a> · <a class="font-medium text-teal-700 underline" href={url(`/avis/${d.slug}/`)}>Lire l'avis complet →</a></p>
-  </section>
-
-  <section class="mt-12"><h2 class="mb-4 text-xl font-semibold">Autres bons plans</h2>
-    <div class="grid grid-cols-2 gap-4 md:grid-cols-4">{similar(all, entry).map((p) => <ProductCard p={p} />)}</div></section>
-
-  <div class="h-20 md:hidden"></div>
-  <div class="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur md:hidden">
-    <div class="mx-auto flex max-w-5xl items-center justify-between gap-3">
-      <div>{d.price && !ended && <span class="text-xl font-extrabold">{money(d.price, d.currency)}</span>}{d.listPrice && !ended && <span class="ml-2 text-sm text-slate-400 line-through">{money(d.listPrice, d.currency)}</span>}</div>
-      <a href={d.affiliateUrl} rel="sponsored nofollow noopener" target="_blank" data-affiliate data-product={d.slug} class="rounded-lg bg-amber-500 px-5 py-2.5 text-sm font-semibold text-slate-900 shadow">{ended ? 'Vérifier sur Amazon →' : "Voir l'offre →"}</a>
-    </div>
   </div>
+
+  <script>
+    // Surligne dans le sommaire la section en cours de lecture
+    const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc] a'));
+    const map = new Map(links.map((a) => [a.getAttribute('href')!.slice(1), a]));
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) { links.forEach((a) => a.setAttribute('aria-current', 'false')); map.get(e.target.id)?.setAttribute('aria-current', 'true'); } });
+    }, { rootMargin: '-30% 0px -60% 0px' });
+    map.forEach((_, id) => { const el = document.getElementById(id); if (el) io.observe(el); });
+  </script>
 </BaseLayout>
