@@ -1,10 +1,10 @@
 ---
 // Ancienne URL : tout est désormais sur la page produit unique (redirection permanente).
-import { allProducts } from '../../lib/products';
+import { allProducts, onlyProducts } from '../../lib/products';
 import { url } from '../../lib/site';
 
 export async function getStaticPaths() {
-  return (await allProducts()).map((entry) => ({ params: { slug: entry.data.slug } }));
+  return onlyProducts(await allProducts()).map((entry) => ({ params: { slug: entry.data.slug } }));
 }
 const { slug } = Astro.params;
 return Astro.redirect(url(`/produits/${slug}/`), 301);

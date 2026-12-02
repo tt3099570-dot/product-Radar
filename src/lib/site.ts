@@ -10,6 +10,10 @@ export const money = (price?: string, currency = 'EUR') =>
   price ? new Intl.NumberFormat('fr-FR', { style: 'currency', currency }).format(Number(price)) : '';
 export const dateFr = (d?: string) => (d ? new Date(d).toLocaleDateString('fr-FR', { year: 'numeric', month: 'long', day: 'numeric' }) : '');
 
+/** Chemin de la page d'un produit ou d'un outil */
+export const productPath = (d: { kind?: string; slug: string }) => (d.kind === 'tool' ? `/outils/${d.slug}/` : `/produits/${d.slug}/`);
+export const merchantOf = (d: { merchant?: string }) => d.merchant || 'Amazon';
+
 export type Crumb = { name: string; path: string };
 export const breadcrumbLd = (items: Crumb[]) => ({
   '@context': 'https://schema.org', '@type': 'BreadcrumbList',

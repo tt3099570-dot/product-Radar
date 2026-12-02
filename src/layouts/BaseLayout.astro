@@ -1,8 +1,12 @@
 ---
 import '../styles/global.css';
+import { getCollection } from 'astro:content';
 import { SITE, url, abs } from '../lib/site';
 interface Props { title: string; description: string; path: string; image?: string; type?: 'website' | 'article'; jsonLd?: object[]; noindex?: boolean }
 const { title, description, path, image, type = 'website', jsonLd = [], noindex = false } = Astro.props;
+const all = await getCollection('products');
+const hasTools = all.some((p) => p.data.kind === 'tool');
+const hasAmazon = all.some((p) => p.data.kind !== 'tool' && p.data.network === 'amazon');
 const canonical = abs(path);
 const og = image ? abs(image) : undefined;
 ---
@@ -47,13 +51,14 @@ const og = image ? abs(image) : undefined;
     <header class="border-b border-slate-200 bg-white">
       <div class="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
         <a href={url('/')} class="text-lg font-bold text-teal-800">{SITE.siteName}</a>
-        <nav class="flex gap-4 text-sm"><a class="hover:underline" href={url('/')}>Accueil</a><a class="hover:underline" href={url('/affiliation/')}>Affiliation</a></nav>
+        <nav class="flex gap-4 text-sm"><a class="hover:underline" href={url('/')}>Bons plans</a>{hasTools && <a class="hover:underline" href={url('/outils/')}>Outils IA</a>}<a class="hover:underline" href={url('/affiliation/')}>Affiliation</a></nav>
       </div>
     </header>
     <main class="mx-auto max-w-5xl px-4 py-8"><slot /></main>
     <footer class="mt-12 border-t border-slate-200 bg-white">
       <div class="mx-auto max-w-5xl px-4 py-6 text-sm text-slate-500">
-        <p>En tant que Partenaire Amazon, nous réalisons un bénéfice sur les achats remplissant les conditions requises. Les liens de ce site sont des liens affiliés ; ils n'augmentent pas le prix que vous payez.</p>
+        <p>Certains liens de ce site sont des liens affiliés : si vous achetez ou vous abonnez après un clic, nous pouvons toucher une commission, sans surcoût pour vous. Elle ne change pas notre analyse.</p>
+        {hasAmazon && <p class="mt-1">En tant que Partenaire Amazon, nous réalisons un bénéfice sur les achats remplissant les conditions requises.</p>}
         <p class="mt-2">© {new Date().getFullYear()} {SITE.siteName} · <a class="underline" href={url('/affiliation/')}>Transparence</a> · <a class="underline" href={url('/rss.xml')}>RSS</a></p>
       </div>
     </footer>

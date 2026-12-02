@@ -5,18 +5,19 @@ import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import ProductCard from '../../components/ProductCard.astro';
 import Gallery from '../../components/Gallery.astro';
 import H3 from '../../components/H3.astro';
-import { allProducts, similar } from '../../lib/products';
-import { url, abs, money, dateFr, breadcrumbLd } from '../../lib/site';
+import { allProducts, onlyProducts, similar } from '../../lib/products';
+import { url, abs, money, dateFr, breadcrumbLd, merchantOf } from '../../lib/site';
 
 export async function getStaticPaths() {
   const all = await allProducts();
-  return all.map((entry) => ({ params: { slug: entry.data.slug }, props: { entry, all } }));
+  return onlyProducts(all).map((entry) => ({ params: { slug: entry.data.slug }, props: { entry, all } }));
 }
 const { entry, all } = Astro.props;
 const d = entry.data;
 const { Content } = await render(entry);
 const path = `/produits/${d.slug}/`;
 const ended = d.offerStatus === 'ended';
+const shop = merchantOf(d);
 const kind = d.subcategory || d.category;
 const crumbs = [{ name: 'Accueil', path: '/' }, { name: d.category, path: `/categories/${d.categorySlug}/` }, { name: d.h1, path }];
 
@@ -63,7 +64,7 @@ const sections = [
       </div>
       <a href={d.affiliateUrl} rel="sponsored nofollow noopener" target="_blank" data-affiliate data-product={d.slug}
          class="shrink-0 rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-900 shadow hover:bg-amber-400">
-        {ended ? 'Vérifier sur Amazon' : 'Voir sur Amazon'} →
+        {ended ? `Vérifier sur ${shop}` : `Voir sur ${shop}`} →
       </a>
     </div>
     <nav class="flex gap-1 overflow-x-auto px-4 pb-2 text-sm" aria-label="Sommaire de la page" data-toc>
@@ -74,7 +75,7 @@ const sections = [
   {ended && (
     <div class="mb-4 rounded-xl border border-slate-300 bg-slate-100 p-4 text-slate-700" role="status">
       <p class="font-semibold">Cette offre semble terminée ou indisponible.</p>
-      <p class="mt-1 text-sm">La promotion n'était plus visible lors de notre dernière vérification ({dateFr(d.priceDate)}). Le prix peut avoir changé : consultez la page Amazon pour connaître l'offre actuelle.</p>
+      <p class="mt-1 text-sm">La promotion n'était plus visible lors de notre dernière vérification ({dateFr(d.priceDate)}). Le prix peut avoir changé : consultez la page {shop} pour connaître l'offre actuelle.</p>
     </div>
   )}
 
@@ -100,12 +101,12 @@ const sections = [
           </div>
         )}
         {d.price && <p class="mt-1 text-xs text-slate-500">Prix vérifié le {dateFr(d.priceDate)} — les promos évoluent vite : vérifiez l'offre en cours.</p>}
-        {d.rating && <p class="mt-3 text-sm text-slate-600"><span class="text-amber-500">★</span> {d.rating.toFixed(1)}/5{d.reviews ? ` · ${d.reviews} avis sur Amazon` : ''}</p>}
+        {d.rating && <p class="mt-3 text-sm text-slate-600"><span class="text-amber-500">★</span> {d.rating.toFixed(1)}/5{d.reviews ? ` · ${d.reviews} avis sur ${shop}` : ''}</p>}
         <a href={d.affiliateUrl} rel="sponsored nofollow noopener" target="_blank" data-affiliate data-product={d.slug}
            class="mt-5 block rounded-lg bg-amber-500 px-6 py-3 text-center font-semibold text-slate-900 shadow hover:bg-amber-400">
-          {ended ? 'Vérifier la disponibilité sur Amazon' : d.cta} →
+          {ended ? `Vérifier la disponibilité sur ${shop}` : d.cta} →
         </a>
-        <p class="mt-3 text-xs text-slate-500">Lien affilié : nous touchons une commission, sans surcoût pour vous.</p>
+        <p class="mt-3 text-xs text-slate-500">Lien affilié ({shop}) : nous touchons une commission, sans surcoût pour vous.</p>
       </div>
       {(d.summary || d.intro) && (
         <div class="rounded-xl border-l-4 border-teal-600 bg-teal-50 p-4 text-slate-800">

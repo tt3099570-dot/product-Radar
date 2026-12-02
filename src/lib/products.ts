@@ -8,9 +8,12 @@ export async function allProducts(): Promise<Product[]> {
   return all.sort((a, b) => ended(a) - ended(b) || +new Date(b.data.updatedAt) - +new Date(a.data.updatedAt));
 }
 
-/** Produits similaires : même sous-catégorie, puis même catégorie, puis le reste (maillage interne automatique) */
+export const onlyProducts = (all: Product[]) => all.filter((p) => p.data.kind !== 'tool');
+export const onlyTools = (all: Product[]) => all.filter((p) => p.data.kind === 'tool');
+
+/** Similaires : même type (produit/outil), même sous-catégorie puis même catégorie (maillage interne automatique) */
 export function similar(all: Product[], p: Product, n = 4): Product[] {
-  const others = all.filter((x) => x.data.slug !== p.data.slug && x.data.offerStatus !== 'ended');
+  const others = all.filter((x) => x.data.slug !== p.data.slug && x.data.kind === p.data.kind && x.data.offerStatus !== 'ended');
   const score = (x: Product) => (x.data.subcategory && x.data.subcategory === p.data.subcategory ? 2 : 0) + (x.data.categorySlug === p.data.categorySlug ? 1 : 0);
   return [...others].sort((a, b) => score(b) - score(a)).slice(0, n);
 }

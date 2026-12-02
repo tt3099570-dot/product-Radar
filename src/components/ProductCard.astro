@@ -1,17 +1,18 @@
 ---
-import { url, money } from '../lib/site';
+import { url, money, productPath } from '../lib/site';
 import type { Product } from '../lib/products';
 const { p } = Astro.props as { p: Product };
 const d = p.data, img = d.images[0];
 ---
-<a href={url(`/produits/${d.slug}/`)} class="group relative block overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:shadow-lg">
+<a href={url(productPath(d))} class="group relative block overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:shadow-lg">
   {d.offerStatus === 'ended' && <span class="absolute left-3 top-3 z-10 rounded-full bg-slate-700 px-2.5 py-1 text-xs font-bold text-white shadow">Offre terminée</span>}
   {d.discountPct && d.offerStatus !== 'ended' && <span class="absolute left-3 top-3 z-10 rounded-full bg-rose-600 px-2.5 py-1 text-xs font-bold text-white shadow">-{d.discountPct}%</span>}
   {img && <img src={url(img.src)} alt={img.alt} loading="lazy" width="400" height="400" class:list={['aspect-square w-full bg-white object-contain p-4', d.offerStatus === 'ended' && 'opacity-50 grayscale']} />}
   <div class="p-4">
     <p class="text-xs font-medium uppercase tracking-wide text-teal-700">{d.category}</p>
     <h3 class="mt-1 line-clamp-2 font-semibold text-slate-900 group-hover:underline">{d.h1}</h3>
-    {d.price && (
+    {d.kind === 'tool' && d.tool?.pricing && <p class="mt-2 text-sm font-medium text-slate-700">{d.tool.pricing}</p>}
+    {d.kind !== 'tool' && d.price && (
       <p class="mt-2 flex items-baseline gap-2">
         <span class:list={['text-lg font-bold', d.offerStatus === 'ended' ? 'text-slate-400 line-through' : 'text-slate-900']}>{money(d.price, d.currency)}</span>
         {d.listPrice && d.offerStatus !== 'ended' && <span class="text-sm text-slate-400 line-through">{money(d.listPrice, d.currency)}</span>}

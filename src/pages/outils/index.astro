@@ -1,0 +1,27 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import ProductCard from '../../components/ProductCard.astro';
+import { allProducts, onlyTools } from '../../lib/products';
+import { abs, breadcrumbLd, productPath } from '../../lib/site';
+
+const tools = onlyTools(await allProducts());
+const groups = new Map<string, typeof tools>();
+for (const t of tools) { const k = t.data.subcategory || 'Autres outils'; groups.set(k, [...(groups.get(k) ?? []), t]); }
+const path = '/outils/';
+const crumbs = [{ name: 'Accueil', path: '/' }, { name: 'Outils IA', path }];
+const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Outils IA et logiciels : avis et tarifs', url: abs(path),
+  mainEntity: { '@type': 'ItemList', itemListElement: tools.map((t, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(productPath(t.data)), name: t.data.h1 })) } };
+---
+<BaseLayout title="Outils IA et logiciels : avis, fonctionnalités et tarifs" description={`Notre sélection de ${tools.length} outils d'IA et logiciels en ligne : à quoi ils servent, pour qui, avantages, limites et tarification vérifiée.`} path={path} jsonLd={[ld, breadcrumbLd(crumbs)]}>
+  <Breadcrumbs items={crumbs} />
+  <h1 class="text-3xl font-bold text-slate-900">Outils IA et logiciels : avis et tarifs</h1>
+  <p class="mt-2 max-w-3xl text-slate-600">Une sélection d'outils d'intelligence artificielle et de logiciels en ligne. Chaque fiche explique à quoi sert l'outil, pour qui il convient, ses limites et sa tarification, vérifiée à la date indiquée.</p>
+  {tools.length === 0 && <p class="mt-8 text-slate-500">Aucun outil publié pour le moment.</p>}
+  {[...groups.entries()].map(([name, list]) => (
+    <section class="mt-10">
+      <h2 class="mb-4 text-xl font-semibold text-slate-900">{name}</h2>
+      <div class="grid grid-cols-2 gap-4 md:grid-cols-4">{list.map((p) => <ProductCard p={p} />)}</div>
+    </section>
+  ))}
+</BaseLayout>

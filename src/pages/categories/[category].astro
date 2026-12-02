@@ -3,7 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import ProductCard from '../../components/ProductCard.astro';
 import { allProducts, categories } from '../../lib/products';
-import { abs, url, breadcrumbLd } from '../../lib/site';
+import { abs, url, breadcrumbLd, productPath } from '../../lib/site';
 
 export async function getStaticPaths() {
   const all = await allProducts();
@@ -16,12 +16,12 @@ const groups = new Map<string, typeof items>();
 for (const p of items) { const k = p.data.subcategory || 'Autres'; groups.set(k, [...(groups.get(k) ?? []), p]); }
 const active = items.filter((p) => p.data.offerStatus !== 'ended').length;
 const list = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${cat.name} : bons plans et promos`, url: abs(path),
-  mainEntity: { '@type': 'ItemList', itemListElement: items.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(`/produits/${p.data.slug}/`), name: p.data.h1 })) } };
+  mainEntity: { '@type': 'ItemList', itemListElement: items.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(productPath(p.data)), name: p.data.h1 })) } };
 ---
 <BaseLayout title={`${cat.name} : bons plans et promos du moment`} description={`Notre sélection de bons plans ${cat.name.toLowerCase()} sur Amazon : ${items.length} produit(s) vérifiés, avec avis, caractéristiques et prix datés.`} path={path} jsonLd={[list, breadcrumbLd(crumbs)]}>
   <Breadcrumbs items={crumbs} />
   <h1 class="text-3xl font-bold text-slate-900">{cat.name} : bons plans et promos</h1>
-  <p class="mt-2 max-w-3xl text-slate-600">Retrouvez notre sélection de bons plans {cat.name.toLowerCase()} : {active} offre(s) actuellement valides sur {items.length}. Chaque fiche présente les caractéristiques, les avantages, les points à vérifier et le prix vérifié à la date indiquée.</p>
+  <p class="mt-2 max-w-3xl text-slate-600">Retrouvez notre sélection de sélection {cat.name.toLowerCase()} : {active} fiche(s) actuellement valides sur {items.length}. Chaque fiche présente les caractéristiques, les avantages, les points à vérifier et le prix ou la tarification vérifiés à la date indiquée.</p>
   <div class="mt-4 flex flex-wrap gap-2">
     {cats.filter((c) => c.slug !== cat.slug).map((c) => <a href={url(`/categories/${c.slug}/`)} class="rounded-full bg-teal-100 px-3 py-1 text-sm text-teal-900 hover:bg-teal-200">{c.name}</a>)}
   </div>
