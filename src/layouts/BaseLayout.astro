@@ -1,0 +1,72 @@
+---
+import '../styles/global.css';
+import { getCollection } from 'astro:content';
+import { SITE, url, abs } from '../lib/site';
+interface Props { title: string; description: string; path: string; image?: string; type?: 'website' | 'article'; jsonLd?: object[]; noindex?: boolean }
+const { title, description, path, image, type = 'website', jsonLd = [], noindex = false } = Astro.props;
+const all = await getCollection('products');
+const hasTools = all.some((p) => p.data.kind === 'tool');
+const hasAmazon = all.some((p) => p.data.kind !== 'tool' && p.data.network === 'amazon');
+const canonical = abs(path);
+const og = image ? abs(image) : undefined;
+---
+<!doctype html>
+<html lang={SITE.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex,follow" />}
+    <link rel="icon" type="image/svg+xml" href={url('/favicon.svg')} />
+    <meta property="og:type" content={type} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content={SITE.siteName} />
+    <meta property="og:locale" content={SITE.locale} />
+    {og && <meta property="og:image" content={og} />}
+    <meta name="twitter:card" content={og ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    {og && <meta name="twitter:image" content={og} />}
+    <link rel="alternate" type="application/rss+xml" title={SITE.siteName} href={url('/rss.xml')} />
+    <link rel="sitemap" href={url('/sitemap-index.xml')} />
+    {jsonLd.map((d) => <script type="application/ld+json" set:html={JSON.stringify(d)} />)}
+    {SITE.gaId && <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${SITE.gaId}`}></script>}
+    {SITE.gaId && (
+      <script define:vars={{ id: SITE.gaId }}>
+        window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} window.gtag = gtag;
+        gtag('js', new Date()); gtag('config', id);
+      </script>
+    )}
+    {SITE.clarityId && (
+      <script define:vars={{ id: SITE.clarityId }}>
+        (function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script",id);
+      </script>
+    )}
+  </head>
+  <body class="bg-slate-50 text-slate-800 antialiased">
+    <header class="border-b border-slate-200 bg-white">
+      <div class="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
+        <a href={url('/')} class="text-lg font-bold text-teal-800">{SITE.siteName}</a>
+        <nav class="flex gap-4 text-sm"><a class="hover:underline" href={url('/')}>Bons plans</a>{hasTools && <a class="hover:underline" href={url('/outils/')}>Outils IA</a>}<a class="hover:underline" href={url('/affiliation/')}>Affiliation</a></nav>
+      </div>
+    </header>
+    <main class="mx-auto max-w-5xl px-4 py-8"><slot /></main>
+    <footer class="mt-12 border-t border-slate-200 bg-white">
+      <div class="mx-auto max-w-5xl px-4 py-6 text-sm text-slate-500">
+        <p>Certains liens de ce site sont des liens affiliés : si vous achetez ou vous abonnez après un clic, nous pouvons toucher une commission, sans surcoût pour vous. Elle ne change pas notre analyse.</p>
+        {hasAmazon && <p class="mt-1">En tant que Partenaire Amazon, nous réalisons un bénéfice sur les achats remplissant les conditions requises.</p>}
+        <p class="mt-2">© {new Date().getFullYear()} {SITE.siteName} · <a class="underline" href={url('/affiliation/')}>Transparence</a> · <a class="underline" href={url('/rss.xml')}>RSS</a></p>
+      </div>
+    </footer>
+    <script is:inline>
+      document.addEventListener('click', function (e) {
+        var a = e.target.closest && e.target.closest('a[data-affiliate]');
+        if (a && window.gtag) window.gtag('event', 'affiliate_click', { product: a.dataset.product, link_url: a.href });
+      });
+    </script>
+  </body>
+</html>

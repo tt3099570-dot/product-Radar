@@ -1,0 +1,14 @@
+---
+import { url, type Crumb } from '../lib/site';
+const { items } = Astro.props as { items: Crumb[] };
+---
+<nav aria-label="Fil d'Ariane" class="text-sm text-slate-500 mb-4">
+  <ol class="flex flex-wrap gap-1">
+    {items.map((c, i) => (
+      <li class="flex gap-1">
+        {i < items.length - 1 ? <a class="hover:underline" href={url(c.path)}>{c.name}</a> : <span aria-current="page">{c.name}</span>}
+        {i < items.length - 1 && <span>›</span>}
+      </li>
+    ))}
+  </ol>
+</nav>

@@ -1,0 +1,12 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../lib/site';
+---
+<BaseLayout title={`Transparence et affiliation — ${SITE.siteName}`} description="Comment ce site est financé : liens affiliés, indépendance éditoriale." path="/affiliation/">
+  <article class="prose prose-slate max-w-none">
+    <h1>Transparence et affiliation</h1>
+    <p>{SITE.siteName} participe à des programmes d'affiliation (Amazon, AliExpress, Awin et d'autres réseaux ou programmes directs d'éditeurs de logiciels). Lorsque vous achetez ou vous abonnez via un lien de ce site, nous pouvons percevoir une commission, sans surcoût pour vous. Les liens concernés portent la mention « sponsorisé ».</p>
+    <p>La commission n'influence pas nos analyses : nous présentons aussi les limites et les points à vérifier de chaque produit ou outil.</p>
+    <p>Nos avis s'appuient sur les caractéristiques annoncées par les fabricants et sur les retours publics d'acheteurs. Sauf mention contraire, les produits et outils ne sont pas testés en laboratoire. Les prix et tarifs affichés sont indicatifs et datés ; seul le prix affiché chez le marchand ou l'éditeur fait foi.</p>
+  </article>
+</BaseLayout>

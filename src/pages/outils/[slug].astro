@@ -1,0 +1,177 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import ProductCard from '../../components/ProductCard.astro';
+import Gallery from '../../components/Gallery.astro';
+import H3 from '../../components/H3.astro';
+import { allProducts, onlyTools, similar } from '../../lib/products';
+import { url, abs, dateFr, breadcrumbLd, merchantOf } from '../../lib/site';
+
+export async function getStaticPaths() {
+  const all = await allProducts();
+  return onlyTools(all).map((entry) => ({ params: { slug: entry.data.slug }, props: { entry, all } }));
+}
+const { entry, all } = Astro.props;
+const d = entry.data;
+const { Content } = await render(entry);
+const path = `/outils/${d.slug}/`;
+const tool = d.tool ?? { pricing: '', platforms: [] as string[] };
+const editor = d.brand || merchantOf(d);
+const crumbs = [{ name: 'Accueil', path: '/' }, { name: 'Outils IA', path: '/outils/' }, { name: d.h1, path }];
+
+const app: Record<string, unknown> = {
+  '@context': 'https://schema.org', '@type': 'SoftwareApplication', '@id': abs(path) + '#app', name: d.h1, description: d.summary || d.description,
+  url: abs(path), image: d.images.map((i) => abs(i.src)), applicationCategory: 'BusinessApplication',
+  operatingSystem: tool.platforms.length ? tool.platforms.join(', ') : 'Web',
+  ...(d.brand && { publisher: { '@type': 'Organization', name: d.brand } }),
+  ...(tool.freePlan && { offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR', url: abs(path) } }),
+};
+const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: d.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
+const pageLd = { '@context': 'https://schema.org', '@type': 'WebPage', '@id': abs(path), url: abs(path), name: d.seoTitle, description: d.description,
+  datePublished: d.publishedAt, dateModified: d.updatedAt, inLanguage: 'fr', mainEntity: { '@id': abs(path) + '#app' } };
+
+const paragraphs = d.dealPitch.split(/\n\s*\n/).filter(Boolean);
+const hasPros = d.pros.length > 0 || d.cons.length > 0;
+const sections = [
+  paragraphs.length > 0 && ['pourquoi', 'Pourquoi essayer'],
+  d.features.length > 0 && ['fonctionnalites', 'Fonctionnalités'],
+  d.useCases.length > 0 && ['usages', 'Usages'],
+  (d.forWho.length > 0 || d.notFor.length > 0) && ['pour-qui', 'Pour qui ?'],
+  hasPros && ['avantages', 'Avantages'],
+  ['tarifs', 'Tarifs'],
+  ['avis', 'Avis'],
+  d.buyingGuide.length > 0 && ['guide', 'Comment choisir'],
+  d.faq.length > 0 && ['faq', 'FAQ'],
+].filter(Boolean) as [string, string][];
+const priceBadge = tool.pricing || 'Voir les tarifs';
+---
+<BaseLayout title={d.seoTitle} description={d.description} path={path} image={d.images[0]?.src} type="article" jsonLd={[app, pageLd, faqLd, breadcrumbLd(crumbs)]}>
+  <Breadcrumbs items={crumbs} />
+
+  <div class="sticky top-0 z-30 -mx-4 mb-6 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur">
+    <div class="flex items-center justify-between gap-3 px-4 py-2.5">
+      <div class="min-w-0">
+        <p class="truncate text-sm font-semibold text-slate-900">{d.h1}</p>
+        <p class="truncate text-sm text-slate-600">{priceBadge}</p>
+      </div>
+      <a href={d.affiliateUrl} rel="sponsored nofollow noopener" target="_blank" data-affiliate data-product={d.slug}
+         class="shrink-0 rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-teal-500">{d.cta} →</a>
+    </div>
+    <nav class="flex gap-1 overflow-x-auto px-4 pb-2 text-sm" aria-label="Sommaire de la page" data-toc>
+      {sections.map(([id, label]) => <a href={`#${id}`} class="shrink-0 rounded-md px-2.5 py-1 text-slate-600 hover:bg-slate-100 aria-[current=true]:bg-teal-700 aria-[current=true]:text-white">{label}</a>)}
+    </nav>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-2">
+    <span class="rounded-full bg-indigo-600 px-3 py-1 text-xs font-bold uppercase tracking-wide text-white">🤖 Outil</span>
+    <a href={url('/outils/')} class="rounded-full bg-teal-100 px-3 py-1 text-xs font-medium text-teal-800 hover:bg-teal-200">{d.subcategory || d.category}</a>
+    {tool.freePlan && <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">Version gratuite</span>}
+    {tool.freeTrial && <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">Essai gratuit</span>}
+  </div>
+  <h1 class="mt-3 text-2xl font-extrabold leading-tight text-slate-900 md:text-4xl">{d.h1}</h1>
+  <p class="mt-1 text-xs text-slate-500">Fiche mise à jour le <time datetime={d.updatedAt}>{dateFr(d.updatedAt)}</time> · tarification vérifiée le <time datetime={d.priceDate}>{dateFr(d.priceDate)}</time></p>
+
+  <div class="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+    <Gallery images={d.images} name={d.h1} />
+    <aside class="space-y-4">
+      <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Tarification</p>
+        <p class="mt-1 text-2xl font-extrabold text-slate-900">{priceBadge}</p>
+        <p class="mt-1 text-xs text-slate-500">Les offres changent : consultez le site officiel pour le détail à jour.</p>
+        {tool.platforms.length > 0 && <p class="mt-3 text-sm text-slate-600"><span class="font-medium">Disponible sur :</span> {tool.platforms.join(', ')}</p>}
+        <a href={d.affiliateUrl} rel="sponsored nofollow noopener" target="_blank" data-affiliate data-product={d.slug}
+           class="mt-5 block rounded-lg bg-teal-600 px-6 py-3 text-center font-semibold text-white shadow hover:bg-teal-500">{d.cta} →</a>
+        <p class="mt-3 text-xs text-slate-500">Lien affilié ({editor}) : nous pouvons toucher une commission, sans surcoût pour vous.</p>
+      </div>
+      {(d.summary || d.intro) && (
+        <div class="rounded-xl border-l-4 border-teal-600 bg-teal-50 p-4 text-slate-800">
+          <p class="text-xs font-bold uppercase tracking-wide text-teal-800">En bref</p>
+          <p class="mt-1 text-sm leading-relaxed">{d.summary || d.intro}</p>
+        </div>
+      )}
+      {d.pros.length > 0 && (
+        <div class="rounded-2xl bg-white p-5 ring-1 ring-slate-200">
+          <p class="text-sm font-semibold text-slate-900">Les points forts</p>
+          <ul class="mt-2 space-y-1.5 text-sm">{d.pros.slice(0, 4).map((x) => <li class="flex gap-2"><span class="text-emerald-600">✔</span><span>{x}</span></li>)}</ul>
+        </div>
+      )}
+    </aside>
+  </div>
+
+  <div class="mt-12 space-y-12">
+    {paragraphs.length > 0 && (
+      <section id="pourquoi" class="scroll-mt-28 rounded-2xl bg-gradient-to-br from-indigo-50 to-teal-50 p-6 ring-1 ring-indigo-200">
+        <h2 class="text-xl font-bold text-slate-900">Pourquoi essayer {d.h1} ?</h2>
+        <div class="mt-3 space-y-3 text-slate-700">{paragraphs.map((t) => <p>{t}</p>)}</div>
+      </section>
+    )}
+    {d.features.length > 0 && (
+      <section id="fonctionnalites" class="scroll-mt-28">
+        <h2 class="mb-3 text-xl font-bold text-slate-900">Quelles sont les fonctionnalités de {d.h1} ?</h2>
+        <ul class="grid gap-2 md:grid-cols-2">{d.features.map((f) => <li class="flex gap-2 rounded-xl bg-white p-3 text-sm ring-1 ring-slate-200"><span class="text-teal-600">✔</span><span>{f}</span></li>)}</ul>
+      </section>
+    )}
+    {d.useCases.length > 0 && (
+      <section id="usages" class="scroll-mt-28">
+        <h2 class="mb-3 text-xl font-bold text-slate-900">Dans quels cas utiliser {d.h1} ?</h2>
+        <ul class="space-y-2 text-slate-700">{d.useCases.map((x) => <li class="flex gap-2"><span class="text-teal-600">→</span><span>{x}</span></li>)}</ul>
+      </section>
+    )}
+    {(d.forWho.length > 0 || d.notFor.length > 0) && (
+      <section id="pour-qui" class="scroll-mt-28">
+        <h2 class="mb-3 text-xl font-bold text-slate-900">Pour qui {d.h1} est-il adapté ?</h2>
+        <div class="grid gap-6 md:grid-cols-2">
+          {d.forWho.length > 0 && <div class="rounded-2xl bg-white p-5 ring-1 ring-slate-200"><ul class="space-y-1.5 text-sm">{d.forWho.map((x) => <li class="flex gap-2"><span class="text-teal-600">→</span><span>{x}</span></li>)}</ul></div>}
+          {d.notFor.length > 0 && <div class="rounded-2xl bg-white p-5 ring-1 ring-slate-200"><ul class="space-y-1.5 text-sm">{d.notFor.map((x) => <li class="flex gap-2"><span class="text-rose-500">✕</span><span>{x}</span></li>)}</ul></div>}
+        </div>
+      </section>
+    )}
+    {hasPros && (
+      <section id="avantages" class="scroll-mt-28">
+        <h2 class="mb-3 text-xl font-bold text-slate-900">Quels sont les avantages et limites de {d.h1} ?</h2>
+        <div class="grid gap-6 md:grid-cols-2">
+          <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5"><h3 class="font-semibold text-emerald-900">Avantages</h3><ul class="mt-2 list-disc space-y-1 pl-5 text-sm">{d.pros.map((x) => <li>{x}</li>)}</ul></div>
+          <div class="rounded-2xl border border-rose-200 bg-rose-50 p-5"><h3 class="font-semibold text-rose-900">Limites et points à vérifier</h3><ul class="mt-2 list-disc space-y-1 pl-5 text-sm">{d.cons.map((x) => <li>{x}</li>)}</ul></div>
+        </div>
+      </section>
+    )}
+    <section id="tarifs" class="scroll-mt-28">
+      <h2 class="mb-3 text-xl font-bold text-slate-900">Combien coûte {d.h1} ?</h2>
+      <div class="rounded-2xl bg-white p-5 ring-1 ring-slate-200">
+        <p class="text-slate-800"><span class="font-semibold">Tarification annoncée :</span> {priceBadge}</p>
+        <p class="mt-2 text-sm text-slate-600">Cette information a été vérifiée le {dateFr(d.priceDate)}. Les éditeurs modifient régulièrement leurs offres : confirmez les prix, les limites de chaque formule et les conditions d'essai sur le site officiel avant de vous abonner.</p>
+        <a href={d.affiliateUrl} rel="sponsored nofollow noopener" target="_blank" data-affiliate data-product={d.slug} class="mt-4 inline-block rounded-lg bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white shadow hover:bg-teal-500">Voir les tarifs officiels →</a>
+      </div>
+    </section>
+    <section id="avis" class="scroll-mt-28">
+      <h2 class="mb-3 text-xl font-bold text-slate-900">Notre avis sur {d.h1}</h2>
+      <article class="prose prose-slate max-w-none"><Content components={{ h2: H3 }} /></article>
+    </section>
+    {d.buyingGuide.length > 0 && (
+      <section id="guide" class="scroll-mt-28">
+        <h2 class="mb-3 text-xl font-bold text-slate-900">Comment choisir : {(d.subcategory || d.category).toLowerCase()}</h2>
+        <div class="prose prose-slate max-w-none">{d.buyingGuide.map((s) => (<><h3>{s.title}</h3><p>{s.text}</p></>))}</div>
+      </section>
+    )}
+    {d.faq.length > 0 && (
+      <section id="faq" class="scroll-mt-28">
+        <h2 class="mb-3 text-xl font-bold text-slate-900">Questions fréquentes sur {d.h1}</h2>
+        <div class="space-y-3">{d.faq.map((f) => (<div class="rounded-xl border border-slate-200 bg-white p-4"><h3 class="font-semibold text-slate-900">{f.q}</h3><p class="mt-1 text-slate-600">{f.a}</p></div>))}</div>
+      </section>
+    )}
+    <section>
+      <h2 class="mb-4 text-xl font-bold text-slate-900">Autres outils à découvrir</h2>
+      <div class="grid grid-cols-2 gap-4 md:grid-cols-4">{similar(all, entry).map((p) => <ProductCard p={p} />)}</div>
+    </section>
+  </div>
+
+  <script>
+    const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc] a'));
+    const map = new Map(links.map((a) => [a.getAttribute('href')!.slice(1), a]));
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) { links.forEach((a) => a.setAttribute('aria-current', 'false')); map.get(e.target.id)?.setAttribute('aria-current', 'true'); } });
+    }, { rootMargin: '-30% 0px -60% 0px' });
+    map.forEach((_, id) => { const el = document.getElementById(id); if (el) io.observe(el); });
+  </script>
+</BaseLayout>

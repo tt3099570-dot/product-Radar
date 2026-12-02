@@ -1,0 +1,73 @@
+---
+import { url } from '../lib/site';
+const { images, name } = Astro.props as { images: { src: string; alt: string }[]; name: string };
+const n = images.length;
+---
+{n > 0 && (
+  <div data-gallery tabindex="0" role="region" aria-roledescription="carrousel" aria-label={`Photos de ${name}`} class="outline-none">
+    <div class="relative overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200 shadow-sm">
+      <div data-track class="flex transition-transform duration-500 ease-out">
+        {images.map((im, i) => (
+          <div class="flex aspect-square w-full shrink-0 items-center justify-center p-4 md:p-8" aria-hidden={i === 0 ? 'false' : 'true'}>
+            <img src={url(im.src)} alt={im.alt} width="800" height="800" loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'auto'}
+                 class="max-h-full max-w-full object-contain" draggable="false" />
+          </div>
+        ))}
+      </div>
+      {n > 1 && (
+        <>
+          <button data-prev type="button" aria-label="Photo précédente" class="absolute left-2 top-1/2 -translate-y-1/2 grid h-10 w-10 place-items-center rounded-full bg-white/90 text-xl text-slate-700 shadow ring-1 ring-slate-200 hover:bg-white">‹</button>
+          <button data-next type="button" aria-label="Photo suivante" class="absolute right-2 top-1/2 -translate-y-1/2 grid h-10 w-10 place-items-center rounded-full bg-white/90 text-xl text-slate-700 shadow ring-1 ring-slate-200 hover:bg-white">›</button>
+          <span data-count class="absolute bottom-3 right-3 rounded-full bg-slate-900/70 px-2.5 py-1 text-xs font-medium text-white">1 / {n}</span>
+        </>
+      )}
+    </div>
+    {n > 1 && (
+      <div class="mt-3 flex gap-2 overflow-x-auto pb-1">
+        {images.map((im, i) => (
+          <button data-thumb={i} type="button" aria-label={`Voir la photo ${i + 1}`} class:list={['h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-white p-1 ring-1 ring-slate-200 hover:ring-teal-500 md:h-20 md:w-20', i === 0 && 'ring-2 ring-teal-600']}>
+            <img src={url(im.src)} alt="" width="80" height="80" loading="lazy" class="h-full w-full object-contain" />
+          </button>
+        ))}
+      </div>
+    )}
+  </div>
+)}
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-gallery]').forEach((root) => {
+    const track = root.querySelector<HTMLElement>('[data-track]')!;
+    const slides = Array.from(track.children) as HTMLElement[];
+    const n = slides.length;
+    const thumbs = Array.from(root.querySelectorAll<HTMLElement>('[data-thumb]'));
+    const counter = root.querySelector<HTMLElement>('[data-count]');
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let i = 0, timer: number | undefined, stopped = false, hovering = false;
+
+    const go = (k: number) => {
+      i = (k + n) % n;
+      track.style.transform = `translateX(-${i * 100}%)`;
+      slides.forEach((s, j) => s.setAttribute('aria-hidden', String(j !== i)));
+      thumbs.forEach((t, j) => {
+        t.classList.toggle('ring-2', j === i); t.classList.toggle('ring-teal-600', j === i);
+        t.setAttribute('aria-current', String(j === i));
+        if (j === i) t.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+      });
+      if (counter) counter.textContent = `${i + 1} / ${n}`;
+    };
+    const play = () => { window.clearInterval(timer); if (n > 1 && !reduce && !stopped && !hovering && !document.hidden) timer = window.setInterval(() => go(i + 1), 4500); };
+    const user = (k: number) => { stopped = true; window.clearInterval(timer); go(k); };   // l'utilisateur prend la main : fin du défilement auto
+
+    root.querySelector('[data-prev]')?.addEventListener('click', () => user(i - 1));
+    root.querySelector('[data-next]')?.addEventListener('click', () => user(i + 1));
+    thumbs.forEach((t, j) => t.addEventListener('click', () => user(j)));
+    root.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') user(i - 1); if (e.key === 'ArrowRight') user(i + 1); });
+    root.addEventListener('mouseenter', () => { hovering = true; window.clearInterval(timer); });
+    root.addEventListener('mouseleave', () => { hovering = false; play(); });
+    document.addEventListener('visibilitychange', play);
+    let x0 = 0;
+    root.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+    root.addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) user(i + (dx < 0 ? 1 : -1)); }, { passive: true });
+    go(0); play();
+  });
+</script>

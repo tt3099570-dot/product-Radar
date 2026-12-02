@@ -1,0 +1,31 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ProductCard from '../components/ProductCard.astro';
+import { allProducts, categories, onlyProducts, onlyTools } from '../lib/products';
+import { SITE, url, abs } from '../lib/site';
+const every = await allProducts();
+const all = onlyProducts(every);
+const tools = onlyTools(every);
+const cats = categories(every);
+const ld = [{ '@context': 'https://schema.org', '@type': 'WebSite', name: SITE.siteName, url: abs('/'), inLanguage: SITE.lang },
+  { '@context': 'https://schema.org', '@type': 'Organization', name: SITE.siteName, url: abs('/'), description: SITE.description }];
+---
+<BaseLayout title={`${SITE.siteName} : bons plans et promos Amazon du jour`} description={SITE.description} path="/" jsonLd={ld}>
+  <h1 class="text-3xl font-bold text-slate-900">{SITE.siteName}</h1>
+  <p class="mt-2 max-w-2xl text-slate-600">{SITE.description}</p>
+  {cats.length > 0 && (
+    <div class="mt-6 flex flex-wrap gap-2">
+      {cats.map((c) => <a href={url(`/categories/${c.slug}/`)} class="rounded-full bg-teal-100 px-3 py-1 text-sm text-teal-900 hover:bg-teal-200">{c.name} ({c.count})</a>)}
+    </div>
+  )}
+  <h2 class="mt-10 mb-4 text-xl font-semibold">Les derniers bons plans</h2>
+  {all.length === 0 ? <p class="text-slate-500">Aucun bon plan publié pour le moment.</p> : (
+    <div class="grid grid-cols-2 gap-4 md:grid-cols-4">{all.slice(0, 24).map((p) => <ProductCard p={p} />)}</div>
+  )}
+  {tools.length > 0 && (
+    <>
+      <div class="mt-12 mb-4 flex items-baseline justify-between"><h2 class="text-xl font-semibold">Outils IA et logiciels à découvrir</h2><a class="text-sm font-medium text-teal-700 underline" href={url('/outils/')}>Tous les outils →</a></div>
+      <div class="grid grid-cols-2 gap-4 md:grid-cols-4">{tools.slice(0, 8).map((p) => <ProductCard p={p} />)}</div>
+    </>
+  )}
+</BaseLayout>
