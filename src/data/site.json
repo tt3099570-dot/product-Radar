@@ -7,5 +7,10 @@
   "description": "THE PROMOTION - Votre radar des meilleures promotions. Que des bons plans !",
   "gaId": "",
   "clarityId": "",
-  "indexnowKey": "6fb66a4ec5634d7e83b07c5fa46ca7c2"
+  "indexnowKey": "6fb66a4ec5634d7e83b07c5fa46ca7c2",
+  "tagline": "Votre radar des meilleures promotions",
+  "homeTitle": "THE PROMOTION",
+  "homeDescription": "Que des bons plans et Promos !",
+  "brandColor": "#0b2a6f",
+  "schemaReview": true
 }
