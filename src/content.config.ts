@@ -21,6 +21,7 @@ const products = defineCollection({
     kind: z.enum(['product', 'tool']).default('product'), merchant: z.string().default(''), network: z.string().default('amazon'), source: z.string().default(''),
     features: z.array(z.string()).default([]),
     tool: z.object({ pricing: z.string().default(''), freeTrial: z.boolean().optional(), freePlan: z.boolean().optional(), platforms: z.array(z.string()).default([]) }).optional(),
+    pin: z.object({ image: z.string(), width: z.number(), height: z.number(), title: z.string(), description: z.string(), board: z.string(), alt: z.string() }).optional(),
     offerStatus: z.enum(['active', 'ended', 'unknown']).default('active'),
     cta: z.string(), keywords: z.array(z.string()).default([]),
     publishedAt: z.string(), updatedAt: z.string(),

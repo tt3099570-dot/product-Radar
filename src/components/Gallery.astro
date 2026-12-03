@@ -23,7 +23,7 @@ const n = images.length;
       )}
     </div>
     {n > 1 && (
-      <div class="mt-3 flex gap-2 overflow-x-auto pb-1">
+      <div data-thumbs class="relative mt-3 flex gap-2 overflow-x-auto pb-1">
         {images.map((im, i) => (
           <button data-thumb={i} type="button" aria-label={`Voir la photo ${i + 1}`} class:list={['h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-white p-1 ring-1 ring-slate-200 hover:ring-teal-500 md:h-20 md:w-20', i === 0 && 'ring-2 ring-teal-600']}>
             <img src={url(im.src)} alt="" width="80" height="80" loading="lazy" class="h-full w-full object-contain" />
@@ -41,8 +41,9 @@ const n = images.length;
     const n = slides.length;
     const thumbs = Array.from(root.querySelectorAll<HTMLElement>('[data-thumb]'));
     const counter = root.querySelector<HTMLElement>('[data-count]');
+    const strip = root.querySelector<HTMLElement>('[data-thumbs]');
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let i = 0, timer: number | undefined, stopped = false, hovering = false;
+    let i = 0, timer: number | undefined, stopped = false, hovering = false, visible = true;
 
     const go = (k: number) => {
       i = (k + n) % n;
@@ -51,11 +52,11 @@ const n = images.length;
       thumbs.forEach((t, j) => {
         t.classList.toggle('ring-2', j === i); t.classList.toggle('ring-teal-600', j === i);
         t.setAttribute('aria-current', String(j === i));
-        if (j === i) t.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+        if (j === i && strip) strip.scrollTo({ left: Math.max(0, t.offsetLeft - strip.clientWidth / 2 + t.clientWidth / 2), behavior: 'smooth' });
       });
       if (counter) counter.textContent = `${i + 1} / ${n}`;
     };
-    const play = () => { window.clearInterval(timer); if (n > 1 && !reduce && !stopped && !hovering && !document.hidden) timer = window.setInterval(() => go(i + 1), 4500); };
+    const play = () => { window.clearInterval(timer); if (n > 1 && !reduce && !stopped && !hovering && visible && !document.hidden) timer = window.setInterval(() => go(i + 1), 4500); };
     const user = (k: number) => { stopped = true; window.clearInterval(timer); go(k); };   // l'utilisateur prend la main : fin du défilement auto
 
     root.querySelector('[data-prev]')?.addEventListener('click', () => user(i - 1));
@@ -68,6 +69,7 @@ const n = images.length;
     let x0 = 0;
     root.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
     root.addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) user(i + (dx < 0 ? 1 : -1)); }, { passive: true });
+    new IntersectionObserver((e) => { visible = e[0].isIntersecting; visible ? play() : window.clearInterval(timer); }, { threshold: 0.5 }).observe(root);
     go(0); play();
   });
 </script>

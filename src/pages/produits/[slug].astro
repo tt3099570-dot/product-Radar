@@ -6,7 +6,7 @@ import ProductCard from '../../components/ProductCard.astro';
 import Gallery from '../../components/Gallery.astro';
 import H3 from '../../components/H3.astro';
 import { allProducts, onlyProducts, similar } from '../../lib/products';
-import { url, abs, money, dateFr, breadcrumbLd, merchantOf } from '../../lib/site';
+import { url, abs, money, dateFr, breadcrumbLd, merchantOf, reviewLd, SITE } from '../../lib/site';
 
 export async function getStaticPaths() {
   const all = await allProducts();
@@ -27,6 +27,7 @@ const product: Record<string, unknown> = {
   ...(d.brand && { brand: { '@type': 'Brand', name: d.brand } }),
   ...(d.asin && { sku: d.asin }),
   ...(Object.keys(d.specs).length > 0 && { additionalProperty: Object.entries(d.specs).slice(0, 12).map(([k, v]) => ({ '@type': 'PropertyValue', name: k, value: v })) }),
+  ...(reviewLd(d, entry.body ?? '', abs(path)) && { review: reviewLd(d, entry.body ?? '', abs(path)) }),
   ...(d.price && { offers: { '@type': 'Offer', price: d.price, priceCurrency: d.currency, url: abs(path), availability: ended ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock' } }),
 };
 const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: d.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
@@ -170,7 +171,8 @@ const sections = [
     )}
 
     <section id="avis" class="scroll-mt-28">
-      <h2 class="mb-3 text-xl font-bold text-slate-900">Notre avis sur {d.h1}</h2>
+      <h2 class="mb-1 text-xl font-bold text-slate-900">Notre avis sur {d.h1}</h2>
+      <p class="mb-3 text-xs text-slate-500">Avis rédigé par {SITE.siteName} · publié le {dateFr(d.publishedAt)} · mis à jour le {dateFr(d.updatedAt)} · analyse fondée sur la fiche du produit et les retours publics, sans test en laboratoire (<a class="underline" href={url('/methodologie/')}>notre méthode</a>).</p>
       <article class="prose prose-slate max-w-none"><Content components={{ h2: H3 }} /></article>
     </section>
 

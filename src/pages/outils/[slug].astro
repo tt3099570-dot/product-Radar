@@ -6,7 +6,7 @@ import ProductCard from '../../components/ProductCard.astro';
 import Gallery from '../../components/Gallery.astro';
 import H3 from '../../components/H3.astro';
 import { allProducts, onlyTools, similar } from '../../lib/products';
-import { url, abs, dateFr, breadcrumbLd, merchantOf } from '../../lib/site';
+import { url, abs, dateFr, breadcrumbLd, merchantOf, reviewLd, SITE } from '../../lib/site';
 
 export async function getStaticPaths() {
   const all = await allProducts();
@@ -25,6 +25,7 @@ const app: Record<string, unknown> = {
   url: abs(path), image: d.images.map((i) => abs(i.src)), applicationCategory: 'BusinessApplication',
   operatingSystem: tool.platforms.length ? tool.platforms.join(', ') : 'Web',
   ...(d.brand && { publisher: { '@type': 'Organization', name: d.brand } }),
+  ...(reviewLd(d, entry.body ?? '', abs(path)) && { review: reviewLd(d, entry.body ?? '', abs(path)) }),
   ...(tool.freePlan && { offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR', url: abs(path) } }),
 };
 const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: d.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
@@ -145,7 +146,8 @@ const priceBadge = tool.pricing || 'Voir les tarifs';
       </div>
     </section>
     <section id="avis" class="scroll-mt-28">
-      <h2 class="mb-3 text-xl font-bold text-slate-900">Notre avis sur {d.h1}</h2>
+      <h2 class="mb-1 text-xl font-bold text-slate-900">Notre avis sur {d.h1}</h2>
+      <p class="mb-3 text-xs text-slate-500">Avis rédigé par {SITE.siteName} · publié le {dateFr(d.publishedAt)} · mis à jour le {dateFr(d.updatedAt)} · analyse fondée sur la présentation de l'éditeur et les retours publics, sans test approfondi (<a class="underline" href={url('/methodologie/')}>notre méthode</a>).</p>
       <article class="prose prose-slate max-w-none"><Content components={{ h2: H3 }} /></article>
     </section>
     {d.buyingGuide.length > 0 && (

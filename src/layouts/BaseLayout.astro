@@ -8,7 +8,7 @@ const all = await getCollection('products');
 const hasTools = all.some((p) => p.data.kind === 'tool');
 const hasAmazon = all.some((p) => p.data.kind !== 'tool' && p.data.network === 'amazon');
 const canonical = abs(path);
-const og = image ? abs(image) : undefined;
+const og = abs(image || '/og-image.jpg');
 ---
 <!doctype html>
 <html lang={SITE.lang}>
@@ -18,8 +18,15 @@ const og = image ? abs(image) : undefined;
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    {noindex && <meta name="robots" content="noindex,follow" />}
-    <link rel="icon" type="image/svg+xml" href={url('/favicon.svg')} />
+    {noindex ? <meta name="robots" content="noindex,follow" /> : <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />}
+    <meta name="author" content={SITE.siteName} />
+    <meta name="theme-color" content={SITE.brandColor || '#0b2a6f'} />
+    <link rel="icon" href={url('/favicon.ico')} sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="192x192" href={url('/favicon-192x192.png')} />
+    <link rel="icon" type="image/png" sizes="32x32" href={url('/favicon-32x32.png')} />
+    <link rel="icon" type="image/png" sizes="16x16" href={url('/favicon-16x16.png')} />
+    <link rel="apple-touch-icon" href={url('/apple-touch-icon.png')} />
+    <link rel="manifest" href={url('/site.webmanifest')} />
     <meta property="og:type" content={type} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -27,11 +34,12 @@ const og = image ? abs(image) : undefined;
     <meta property="og:site_name" content={SITE.siteName} />
     <meta property="og:locale" content={SITE.locale} />
     {og && <meta property="og:image" content={og} />}
-    <meta name="twitter:card" content={og ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     {og && <meta name="twitter:image" content={og} />}
     <link rel="alternate" type="application/rss+xml" title={SITE.siteName} href={url('/rss.xml')} />
+    <link rel="alternate" type="application/feed+json" title={SITE.siteName} href={url('/feed.json')} />
     <link rel="sitemap" href={url('/sitemap-index.xml')} />
     {jsonLd.map((d) => <script type="application/ld+json" set:html={JSON.stringify(d)} />)}
     {SITE.gaId && <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${SITE.gaId}`}></script>}
@@ -59,7 +67,7 @@ const og = image ? abs(image) : undefined;
       <div class="mx-auto max-w-5xl px-4 py-6 text-sm text-slate-500">
         <p>Certains liens de ce site sont des liens affiliés : si vous achetez ou vous abonnez après un clic, nous pouvons toucher une commission, sans surcoût pour vous. Elle ne change pas notre analyse.</p>
         {hasAmazon && <p class="mt-1">En tant que Partenaire Amazon, nous réalisons un bénéfice sur les achats remplissant les conditions requises.</p>}
-        <p class="mt-2">© {new Date().getFullYear()} {SITE.siteName} · <a class="underline" href={url('/affiliation/')}>Transparence</a> · <a class="underline" href={url('/rss.xml')}>RSS</a></p>
+        <p class="mt-2">© {new Date().getFullYear()} {SITE.siteName} · <a class="underline" href={url('/methodologie/')}>Méthode</a> · <a class="underline" href={url('/affiliation/')}>Transparence</a> · <a class="underline" href={url('/rss.xml')}>RSS</a></p>
       </div>
     </footer>
     <script is:inline>

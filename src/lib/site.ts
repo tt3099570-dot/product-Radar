@@ -14,6 +14,25 @@ export const dateFr = (d?: string) => (d ? new Date(d).toLocaleDateString('fr-FR
 export const productPath = (d: { kind?: string; slug: string }) => (d.kind === 'tool' ? `/outils/${d.slug}/` : `/produits/${d.slug}/`);
 export const merchantOf = (d: { merchant?: string }) => d.merchant || 'Amazon';
 
+/** Avis rédactionnel (schema.org Review) : auteur = le site, daté, avec points forts / limites. Aucune note chiffrée n'est inventée
+ *  (Google l'autorise : la note d'un avis individuel est facultative si l'auteur et la date sont présents) et aucune note n'est reprise
+ *  d'un autre site (les notes doivent venir directement des visiteurs du site). */
+export function reviewLd(d: any, body: string, pageUrl: string) {
+  if (!SITE.schemaReview) return undefined;
+  const m = body.match(/##\s*Notre avis\s*\n+([\s\S]*?)(?:\n##|$)/);
+  const text = ((m?.[1] ?? d.summary ?? d.description) as string).replace(/\s+/g, ' ').trim().slice(0, 650);
+  const list = (items: string[]) => ({ '@type': 'ItemList', itemListElement: items.slice(0, 6).map((name, i) => ({ '@type': 'ListItem', position: i + 1, name })) });
+  return {
+    '@type': 'Review', name: `Avis ${SITE.siteName} sur ${d.h1}`, url: pageUrl,
+    author: { '@type': 'Organization', name: SITE.siteName, url: abs('/') },
+    publisher: { '@type': 'Organization', name: SITE.siteName },
+    datePublished: d.publishedAt, dateModified: d.updatedAt, inLanguage: 'fr',
+    reviewBody: `${text} (Analyse fondée sur la présentation du ${d.kind === 'tool' ? 'service' : 'produit'} et les retours publics, sans test en laboratoire.)`,
+    ...(d.pros.length > 0 && { positiveNotes: list(d.pros) }),
+    ...(d.cons.length > 0 && { negativeNotes: list(d.cons) }),
+  };
+}
+
 export type Crumb = { name: string; path: string };
 export const breadcrumbLd = (items: Crumb[]) => ({
   '@context': 'https://schema.org', '@type': 'BreadcrumbList',
