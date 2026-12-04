@@ -12,5 +12,15 @@
   "homeTitle": "THE PROMOTION",
   "homeDescription": "Que des bons plans et Promos !",
   "brandColor": "#0b2a6f",
-  "schemaReview": true
+  "brandAccent": "#ff7a00",
+  "schemaReview": true,
+  "returnDays": 14,
+  "legal": {
+    "name": "",
+    "status": "",
+    "publisher": "",
+    "email": "",
+    "address": "",
+    "host": "GitHub Pages (GitHub Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis)"
+  }
 }

@@ -2,11 +2,16 @@
 import '../styles/global.css';
 import { getCollection } from 'astro:content';
 import { SITE, url, abs } from '../lib/site';
+import { rayonsWith } from '../lib/rayons';
+import { siteStatement } from '../lib/deal';
 interface Props { title: string; description: string; path: string; image?: string; type?: 'website' | 'article'; jsonLd?: object[]; noindex?: boolean }
 const { title, description, path, image, type = 'website', jsonLd = [], noindex = false } = Astro.props;
 const all = await getCollection('products');
 const hasTools = all.some((p) => p.data.kind === 'tool');
 const hasAmazon = all.some((p) => p.data.kind !== 'tool' && p.data.network === 'amazon');
+const rayons = rayonsWith(all as any).filter((r) => r.core);
+const analytics = Boolean(SITE.gaId || SITE.clarityId);
+const legalName = SITE.legal?.name || SITE.siteName;
 const canonical = abs(path);
 const og = abs(image || '/og-image.jpg');
 ---
@@ -42,39 +47,90 @@ const og = abs(image || '/og-image.jpg');
     <link rel="alternate" type="application/feed+json" title={SITE.siteName} href={url('/feed.json')} />
     <link rel="sitemap" href={url('/sitemap-index.xml')} />
     {jsonLd.map((d) => <script type="application/ld+json" set:html={JSON.stringify(d)} />)}
-    {SITE.gaId && <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${SITE.gaId}`}></script>}
-    {SITE.gaId && (
-      <script define:vars={{ id: SITE.gaId }}>
-        window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} window.gtag = gtag;
-        gtag('js', new Date()); gtag('config', id);
-      </script>
-    )}
-    {SITE.clarityId && (
-      <script define:vars={{ id: SITE.clarityId }}>
-        (function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script",id);
-      </script>
-    )}
   </head>
-  <body class="bg-slate-50 text-slate-800 antialiased">
-    <header class="border-b border-slate-200 bg-white">
-      <div class="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
-        <a href={url('/')} class="text-lg font-bold text-teal-800">{SITE.siteName}</a>
-        <nav class="flex gap-4 text-sm"><a class="hover:underline" href={url('/')}>Bons plans</a>{hasTools && <a class="hover:underline" href={url('/outils/')}>Outils IA</a>}<a class="hover:underline" href={url('/affiliation/')}>Affiliation</a></nav>
+  <body class="bg-slate-50 text-slate-800 antialiased" style={`--brand:${SITE.brandColor || '#0b2a6f'};--accent:${SITE.brandAccent || '#ff7a00'}`}>
+    <a href="#contenu" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">Aller au contenu</a>
+    <header class="bg-white shadow-sm">
+      <div class="text-white" style="background:var(--brand)"><p class="mx-auto max-w-6xl px-4 py-1.5 text-center text-xs">Bons plans vérifiés · prix et délais datés · seul le prix du marchand fait foi</p></div>
+      <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3">
+        <a href={url('/')} class="flex items-center gap-2 text-lg font-extrabold tracking-tight" style="color:var(--brand)" aria-label={`${SITE.siteName} — accueil`}>
+          <img src={url('/favicon-32x32.png')} alt="" width="32" height="32" class="h-8 w-8 rounded" />{SITE.siteName}
+        </a>
+        <form action={url('/recherche/')} method="get" role="search" class="order-3 flex w-full min-w-0 flex-1 md:order-none md:w-auto md:max-w-xl">
+          <input type="search" name="q" placeholder="Rechercher une promo, un produit, une marque…" aria-label="Rechercher" class="min-w-0 flex-1 rounded-l-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500" />
+          <button class="rounded-r-lg px-4 py-2 text-sm font-semibold text-white" style="background:var(--accent)" type="submit">Rechercher</button>
+        </form>
+        <nav class="ml-auto flex gap-4 text-sm font-medium text-slate-700" aria-label="Navigation principale">
+          <a class="hover:underline" href={url('/promotions/')}>Offres immanquables</a>
+          <a class="hover:underline" href={url('/comparatifs/')}>Comparatifs</a>
+          {hasTools && <a class="hover:underline" href={url('/outils/')}>Outils IA</a>}
+          <a class="hidden hover:underline sm:inline" href={url('/about/')}>À propos</a>
+        </nav>
       </div>
+      <nav aria-label="Rayons" class="border-t border-slate-100">
+        <ul class="rayon-strip mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 py-2 text-sm">
+          {rayons.map((r) => <li class="shrink-0"><a href={url(`/categories/${r.slug}/`)} class="block rounded-full px-3 py-1 text-slate-700 hover:bg-slate-100" title={r.blurb}><span aria-hidden="true">{r.icon}</span> {r.name}</a></li>)}
+        </ul>
+      </nav>
     </header>
-    <main class="mx-auto max-w-5xl px-4 py-8"><slot /></main>
+    <main id="contenu" class="mx-auto max-w-6xl px-4 py-8"><slot /></main>
     <footer class="mt-12 border-t border-slate-200 bg-white">
-      <div class="mx-auto max-w-5xl px-4 py-6 text-sm text-slate-500">
-        <p>Certains liens de ce site sont des liens affiliés : si vous achetez ou vous abonnez après un clic, nous pouvons toucher une commission, sans surcoût pour vous. Elle ne change pas notre analyse.</p>
-        {hasAmazon && <p class="mt-1">En tant que Partenaire Amazon, nous réalisons un bénéfice sur les achats remplissant les conditions requises.</p>}
-        <p class="mt-2">© {new Date().getFullYear()} {SITE.siteName} · <a class="underline" href={url('/methodologie/')}>Méthode</a> · <a class="underline" href={url('/affiliation/')}>Transparence</a> · <a class="underline" href={url('/rss.xml')}>RSS</a></p>
+      <div class="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm text-slate-600 md:grid-cols-4">
+        <div class="md:col-span-1"><p class="font-bold" style="color:var(--brand)">{SITE.siteName}</p><p class="mt-2">{siteStatement}</p></div>
+        <div><p class="font-semibold text-slate-900">Rayons</p><ul class="mt-2 space-y-1">{rayons.slice(0, 7).map((r) => <li><a class="hover:underline" href={url(`/categories/${r.slug}/`)}>{r.name}</a></li>)}</ul></div>
+        <div><p class="font-semibold text-slate-900">Découvrir</p><ul class="mt-2 space-y-1">
+          <li><a class="hover:underline" href={url('/promotions/')}>Offres immanquables</a></li><li><a class="hover:underline" href={url('/comparatifs/')}>Comparatifs</a></li>
+          {hasAmazon && <li><a class="hover:underline" href={url('/bons-plans/amazon/')}>Bons plans Amazon</a></li>}
+          {hasTools && <li><a class="hover:underline" href={url('/outils/')}>Outils IA</a></li>}
+          <li><a class="hover:underline" href={url('/about/')}>À propos</a></li><li><a class="hover:underline" href={url('/methodologie/')}>Méthodologie</a></li>
+          <li><a class="hover:underline" href={url('/sources/')}>Sources</a></li><li><a class="hover:underline" href={url('/affiliation/')}>Transparence & affiliation</a></li>
+          <li><a class="hover:underline" href={url('/rss.xml')}>Flux RSS</a></li></ul></div>
+        <div><p class="font-semibold text-slate-900">Informations légales</p><ul class="mt-2 space-y-1">
+          <li><a class="hover:underline" href={url('/mentions-legales/')}>Mentions légales</a></li><li><a class="hover:underline" href={url('/confidentialite/')}>Politique de confidentialité</a></li>
+          <li><a class="hover:underline" href={url('/cookies/')}>Cookies</a></li><li><a class="hover:underline" href={url('/contact/')}>Contact</a></li>
+          <li><button type="button" class="underline" data-cookie-open>Gérer mes cookies</button></li></ul></div>
       </div>
+      <div class="border-t border-slate-100"><div class="mx-auto max-w-6xl px-4 py-5 text-xs text-slate-500">
+        <p>Certains liens de ce site sont des liens affiliés : si vous achetez ou vous abonnez après un clic, nous pouvons toucher une commission, sans surcoût pour vous. Elle ne change pas notre analyse. Les prix, remises et délais de livraison sont indicatifs et datés ; seul le prix affiché chez le marchand fait foi.</p>
+        {hasAmazon && <p class="mt-1">En tant que Partenaire Amazon, nous réalisons un bénéfice sur les achats remplissant les conditions requises.</p>}
+        <p class="mt-2">© {new Date().getFullYear()} {legalName} · {SITE.siteName}</p>
+      </div></div>
     </footer>
-    <script is:inline>
-      document.addEventListener('click', function (e) {
-        var a = e.target.closest && e.target.closest('a[data-affiliate]');
-        if (a && window.gtag) window.gtag('event', 'affiliate_click', { product: a.dataset.product, link_url: a.href });
-      });
+    {analytics && (
+      <div id="cookie-banner" hidden role="dialog" aria-live="polite" aria-label="Gestion des cookies" class="fixed inset-x-0 bottom-0 z-50 border-t border-slate-300 bg-white p-4 shadow-2xl">
+        <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-3 text-sm text-slate-700">
+          <p class="min-w-[16rem] flex-1">Nous utilisons des cookies de mesure d'audience (Google Analytics, Microsoft Clarity) pour améliorer le site, <strong>uniquement si vous les acceptez</strong>. Refuser est aussi simple qu'accepter. <a class="underline" href={url('/cookies/')}>En savoir plus</a></p>
+          <button type="button" data-consent="no" class="rounded-lg border border-slate-300 px-4 py-2 font-semibold">Tout refuser</button>
+          <button type="button" data-consent="yes" class="rounded-lg px-4 py-2 font-semibold text-white" style="background:var(--brand)">Tout accepter</button>
+        </div>
+      </div>
+    )}
+    <script is:inline define:vars={{ ga: SITE.gaId || '', clarity: SITE.clarityId || '' }}>
+      (function () {
+        var KEY = 'tp_consent_v1', loaded = false;
+        function get() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
+        function loadAnalytics() {
+          if (loaded) return; loaded = true;
+          if (ga) {
+            var s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + ga; document.head.appendChild(s);
+            window.dataLayer = window.dataLayer || []; window.gtag = function () { dataLayer.push(arguments); }; gtag('js', new Date()); gtag('config', ga, { anonymize_ip: true });
+          }
+          if (clarity) {
+            (function (c, l, a, r, i, t, y) { c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments); }; t = l.createElement(r); t.async = 1; t.src = 'https://www.clarity.ms/tag/' + i; y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y); })(window, document, 'clarity', 'script', clarity);
+          }
+        }
+        var banner = document.getElementById('cookie-banner');
+        function set(v) { try { localStorage.setItem(KEY, JSON.stringify({ analytics: v, ts: Date.now() })); } catch (e) {} if (banner) banner.hidden = true; if (v) loadAnalytics(); else if (loaded) location.reload(); document.dispatchEvent(new Event('tp-consent')); }
+        window.tpConsent = { get: get, set: set, open: function () { if (banner) banner.hidden = false; else location.href = document.querySelector('a[href$="/cookies/"]').href; } };
+        var c = get();
+        if (c && c.analytics) loadAnalytics(); else if (!c && banner) banner.hidden = false;
+        document.addEventListener('click', function (e) {
+          var t = e.target.closest && e.target.closest('[data-consent],[data-cookie-open],a[data-affiliate]'); if (!t) return;
+          if (t.hasAttribute('data-consent')) set(t.getAttribute('data-consent') === 'yes');
+          else if (t.hasAttribute('data-cookie-open')) window.tpConsent.open();
+          else if (window.gtag) window.gtag('event', 'affiliate_click', { product: t.dataset.product, link_url: t.href });
+        });
+      })();
     </script>
   </body>
 </html>

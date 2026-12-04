@@ -3,3 +3,10 @@
 
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+:root { --brand: #0b2a6f; --accent: #ff7a00; }
+.chip { border: 1px solid #cbd5e1; background: #fff; border-radius: 9999px; padding: .3rem .8rem; color: #334155; cursor: pointer; }
+.chip:hover { background: #f1f5f9; }
+.chip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+.rayon-strip { scrollbar-width: none; }
+.rayon-strip::-webkit-scrollbar { display: none; }
+[hidden] { display: none !important; }

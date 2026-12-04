@@ -1,0 +1,30 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import DealGrid from '../../components/DealGrid.astro';
+import Faq from '../../components/Faq.astro';
+import { allProducts, onlyProducts } from '../../lib/products';
+import { activeDeals, byDiscount, merchantSlug } from '../../lib/deal';
+import { rayonFaq } from '../../lib/faq';
+import { abs, breadcrumbLd, faqLd, productPath, SITE } from '../../lib/site';
+
+export async function getStaticPaths() {
+  const all = onlyProducts(await allProducts());
+  const names = [...new Set(all.map((p) => p.data.merchant).filter(Boolean))];
+  return names.map((name) => ({ params: { merchant: merchantSlug(name) }, props: { name, items: all.filter((p) => p.data.merchant === name) } }));
+}
+const { name, items } = Astro.props;
+const live = activeDeals(items).sort(byDiscount);
+const path = `/bons-plans/${merchantSlug(name)}/`;
+const crumbs = [{ name: 'Accueil', path: '/' }, { name: `Bons plans ${name}`, path }];
+const faq = rayonFaq(`chez ${name}`, live);
+const ld = [{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: `Bons plans ${name}`, url: abs(path), inLanguage: 'fr',
+  mainEntity: { '@type': 'ItemList', itemListElement: live.slice(0, 30).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(productPath(p.data)), name: p.data.h1 })) } }, breadcrumbLd(crumbs), faqLd(faq)];
+---
+<BaseLayout title={`Bons plans ${name} : promotions vérifiées du moment | ${SITE.siteName}`} description={`Les meilleures promotions ${name} du moment : ${live.length} offre(s) valide(s), classées par remise, avec prix datés, livraison indicative et avis.`} path={path} jsonLd={ld}>
+  <Breadcrumbs items={crumbs} />
+  <h1 class="text-3xl font-extrabold text-slate-900">Bons plans {name} : les promotions du moment</h1>
+  <p class="mt-2 max-w-3xl text-slate-600">{live.length} offre(s) {name} actuellement valide(s), classées par remise. Les prix sont relus sur la page du marchand et datés : seul le prix affiché chez {name} fait foi.</p>
+  <div class="mt-6">{live.length === 0 ? <p class="text-slate-500">Aucune offre valide pour le moment.</p> : <DealGrid items={live} id="merchant" />}</div>
+  <Faq items={faq} />
+</BaseLayout>

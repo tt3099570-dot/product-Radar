@@ -1,0 +1,36 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import { SITE, breadcrumbLd, dateFr } from '../lib/site';
+const L = SITE.legal || {};
+const who = L.name?.trim() || SITE.siteName;
+const path = '/confidentialite/';
+const crumbs = [{ name: 'Accueil', path: '/' }, { name: 'Politique de confidentialité', path }];
+const analytics = Boolean(SITE.gaId || SITE.clarityId);
+---
+<BaseLayout title={`Politique de confidentialité | ${SITE.siteName}`} description={`Comment ${SITE.siteName} traite vos données personnelles : données collectées, cookies, finalités, durées, vos droits (RGPD) et contact.`} path={path} jsonLd={[breadcrumbLd(crumbs)]}>
+  <Breadcrumbs items={crumbs} />
+  <article class="prose prose-slate max-w-none">
+    <h1>Politique de confidentialité</h1>
+    <p class="text-sm text-slate-500">Dernière mise à jour : {dateFr(new Date().toISOString().slice(0, 10))}</p>
+    <p>Cette page explique quelles données sont traitées lorsque vous visitez {SITE.siteName}, pourquoi, et comment exercer vos droits (règlement européen RGPD et loi Informatique et Libertés).</p>
+    <h2>Responsable du traitement</h2>
+    <p>{who}{L.address ? `, ${L.address}` : ''}. Contact : {L.email ? <a href={`mailto:${L.email}`}>{L.email}</a> : 'voir la page Contact'}.</p>
+    <h2>Ce que nous ne collectons pas</h2>
+    <p>Le site n'a ni compte utilisateur, ni formulaire d'inscription, ni espace de commentaires : nous ne vous demandons aucune donnée d'identité. Aucun achat n'est effectué sur ce site.</p>
+    <h2>Données techniques d'hébergement</h2>
+    <p>Comme tout site web, l'hébergeur ({L.host || 'GitHub Pages'}) traite des données techniques (adresse IP, date, pages demandées) pour délivrer le site et assurer sa sécurité. Base légale : intérêt légitime (fonctionnement et sécurité du service).</p>
+    <h2>Mesure d'audience (avec votre consentement)</h2>
+    {analytics ? (
+      <p>Si vous l'acceptez, nous utilisons {[SITE.gaId && 'Google Analytics (Google Ireland Ltd)', SITE.clarityId && 'Microsoft Clarity (Microsoft Corporation)'].filter(Boolean).join(' et ')} pour comprendre quelles pages sont consultées et améliorer le site, y compris le nombre de clics vers les marchands. Ces outils déposent des cookies ou identifiants uniquement après votre accord. Base légale : consentement, que vous pouvez retirer à tout moment depuis la page <a href="../cookies/">Cookies</a>. Durée de conservation : au maximum 14 mois pour les données d'audience. Ces prestataires peuvent traiter des données hors de l'Union européenne, avec les garanties prévues par leurs engagements contractuels.</p>
+    ) : (
+      <p>À ce jour, aucun outil de mesure d'audience n'est activé sur ce site.</p>
+    )}
+    <h2>Liens affiliés et sites marchands</h2>
+    <p>Lorsque vous cliquez sur un lien vers un marchand (Amazon, AliExpress, etc.), vous quittez {SITE.siteName} : le marchand et le réseau d'affiliation peuvent déposer leurs propres cookies pour attribuer la commission, selon leurs politiques de confidentialité. Nous n'y avons pas accès.</p>
+    <h2>Vos droits</h2>
+    <p>Vous disposez d'un droit d'accès, de rectification, d'effacement, d'opposition, de limitation et de portabilité, ainsi que du droit de retirer votre consentement à tout moment. Pour les exercer, écrivez à {L.email ? <a href={`mailto:${L.email}`}>{L.email}</a> : 'l\'adresse indiquée sur la page Contact'}. Vous pouvez aussi introduire une réclamation auprès de la CNIL (<a href="https://www.cnil.fr" rel="noopener nofollow">www.cnil.fr</a>).</p>
+    <h2>Modifications</h2>
+    <p>Cette politique peut évoluer ; la date de mise à jour figure en haut de la page.</p>
+  </article>
+</BaseLayout>

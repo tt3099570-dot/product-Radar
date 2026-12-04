@@ -1,0 +1,17 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import { SITE, breadcrumbLd, url } from '../lib/site';
+const email = SITE.legal?.email?.trim();
+const path = '/contact/';
+const crumbs = [{ name: 'Accueil', path: '/' }, { name: 'Contact', path }];
+---
+<BaseLayout title={`Contact | ${SITE.siteName}`} description={`Contacter la rédaction de ${SITE.siteName} : signaler une erreur de prix, une offre périmée ou exercer vos droits sur vos données.`} path={path} jsonLd={[breadcrumbLd(crumbs)]}>
+  <Breadcrumbs items={crumbs} />
+  <article class="prose prose-slate max-w-none">
+    <h1>Contact</h1>
+    <p>Pour signaler une erreur de prix, une offre périmée, une inexactitude, ou pour toute question sur le site ou vos données personnelles :</p>
+    <p>{email ? <a class="text-lg font-semibold" href={`mailto:${email}`}>{email}</a> : 'L\'adresse de contact sera publiée prochainement.'}</p>
+    <p>Merci d'indiquer l'adresse de la page concernée. Nous répondons dans les meilleurs délais. Pour une question sur un achat (commande, livraison, retour), contactez directement le marchand : {SITE.siteName} ne vend pas de produits. Voir aussi les <a href={url('/mentions-legales/')}>mentions légales</a>.</p>
+  </article>
+</BaseLayout>

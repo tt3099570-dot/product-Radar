@@ -1,0 +1,75 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import Faq from '../../components/Faq.astro';
+import ProductCard from '../../components/ProductCard.astro';
+import { allProducts, onlyProducts } from '../../lib/products';
+import { comparatifs } from '../../lib/rayons';
+import { byDiscount } from '../../lib/deal';
+import { rayonFaq } from '../../lib/faq';
+import { SITE, abs, url, money, dateFr, breadcrumbLd, faqLd, articleLd, orgLd, productPath, merchantOf } from '../../lib/site';
+
+export async function getStaticPaths() {
+  const all = onlyProducts(await allProducts());
+  return comparatifs(all).map((c) => ({ params: { slug: c.slug }, props: { c, all } }));
+}
+const { c, all } = Astro.props;
+const path = `/comparatifs/${c.slug}/`;
+const ranked = [...c.items].sort(byDiscount);
+const name = c.name.toLowerCase();
+const prices = ranked.map((p) => Number(p.data.price)).filter(Boolean);
+const lo = Math.min(...prices), hi = Math.max(...prices);
+const date = ranked.map((p) => p.data.priceDate || '').sort().pop() || '';
+const published = ranked.map((p) => p.data.publishedAt).sort()[0];
+const modified = ranked.map((p) => p.data.updatedAt).sort().pop()!;
+const guide = ranked.find((p) => p.data.buyingGuide.length > 0)?.data.buyingGuide ?? [];
+const crumbs = [{ name: 'Accueil', path: '/' }, { name: 'Comparatifs', path: '/comparatifs/' }, { name: `Meilleures promotions ${name}`, path }];
+const faq = rayonFaq(name, ranked);
+const title = `Meilleures promotions ${name} : comparatif et guide d'achat`;
+const desc = `Comparatif de ${ranked.length} promotions ${name} vérifiées${prices.length ? `, de ${lo.toFixed(0)} à ${hi.toFixed(0)} €` : ''} : remises réelles, livraison indicative, avantages et points à vérifier.`;
+const ld = [articleLd({ path, headline: title, description: desc, published, modified, image: ranked[0]?.data.images[0]?.src }), orgLd(), breadcrumbLd(crumbs), faqLd(faq),
+  { '@context': 'https://schema.org', '@type': 'ItemList', name: title, itemListElement: ranked.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(productPath(p.data)), name: p.data.h1 })) }];
+const others = all.filter((p) => !c.items.includes(p) && p.data.offerStatus !== 'ended' && p.data.categorySlug === ranked[0].data.categorySlug).slice(0, 4);
+---
+<BaseLayout title={title} description={desc} path={path} jsonLd={ld} type="article" image={ranked[0]?.data.images[0]?.src}>
+  <Breadcrumbs items={crumbs} />
+  <h1 class="text-3xl font-extrabold text-slate-900">Meilleures promotions {name} : comparatif</h1>
+  <p class="mt-1 text-xs text-slate-500">Par {SITE.siteName} · publié le <time datetime={published}>{dateFr(published)}</time> · mis à jour le <time datetime={modified}>{dateFr(modified)}</time>{date && <> · prix vérifiés le {dateFr(date)}</>}</p>
+  <p class="mt-4 max-w-3xl text-slate-700">Nous avons comparé {ranked.length} offres {name} actuellement valides{prices.length ? `, de ${lo.toFixed(2).replace('.', ',')} € à ${hi.toFixed(2).replace('.', ',')} €` : ''}. Le classement suit la remise réellement constatée sur la page du marchand, du plus fort au plus faible. Ce n'est pas un test en laboratoire : c'est une comparaison des prix, des caractéristiques annoncées et des avis publics des acheteurs (<a class="underline" href={url('/methodologie/')}>notre méthode</a>).</p>
+
+  <h2 class="mt-10 mb-3 text-xl font-bold text-slate-900">Le tableau comparatif</h2>
+  <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+    <table class="w-full min-w-[40rem] text-left text-sm">
+      <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th class="px-3 py-2">#</th><th class="px-3 py-2">Produit</th><th class="px-3 py-2">Prix</th><th class="px-3 py-2">Remise</th><th class="px-3 py-2">Livraison (indicatif)</th><th class="px-3 py-2">Marchand</th></tr></thead>
+      <tbody>{ranked.map((p, i) => (
+        <tr class="border-t border-slate-100 align-top">
+          <td class="px-3 py-3 font-bold">{i + 1}</td>
+          <td class="px-3 py-3"><a class="font-semibold text-slate-900 underline" href={url(productPath(p.data))}>{p.data.h1}</a>{p.data.pros[0] && <p class="mt-1 text-xs text-emerald-700">✔ {p.data.pros[0]}</p>}{p.data.cons[0] && <p class="text-xs text-slate-500">À vérifier : {p.data.cons[0]}</p>}</td>
+          <td class="px-3 py-3 font-bold whitespace-nowrap">{money(p.data.price, p.data.currency)}{p.data.listPrice && <span class="block text-xs font-normal text-slate-400 line-through">{money(p.data.listPrice, p.data.currency)}</span>}</td>
+          <td class="px-3 py-3">{p.data.discountPct ? <span class="rounded px-2 py-0.5 text-xs font-bold text-white" style="background:var(--accent)">-{p.data.discountPct} %</span> : '—'}</td>
+          <td class="px-3 py-3 text-xs">{p.data.delivery ? `${p.data.delivery.minDays === p.data.delivery.maxDays ? p.data.delivery.minDays : p.data.delivery.minDays + '–' + p.data.delivery.maxDays} jours` : '—'}</td>
+          <td class="px-3 py-3 text-xs">{merchantOf(p.data)}</td>
+        </tr>
+      ))}</tbody>
+    </table>
+  </div>
+
+  <h2 class="mt-10 mb-3 text-xl font-bold text-slate-900">Les offres en détail</h2>
+  <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">{ranked.slice(0, 8).map((p, i) => <ProductCard p={p} rank={i + 1} />)}</div>
+
+  {guide.length > 0 && (
+    <section class="prose prose-slate mt-10 max-w-none">
+      <h2>Comment bien choisir : {name}</h2>
+      {guide.map((s) => (<><h3>{s.title}</h3><p>{s.text}</p></>))}
+    </section>
+  )}
+
+  <section class="mt-10 rounded-2xl bg-white p-5 ring-1 ring-slate-200 text-sm text-slate-600">
+    <h2 class="text-base font-bold text-slate-900">Comment ce comparatif est établi</h2>
+    <p class="mt-2">Seules les offres valides lors de la dernière vérification sont classées. Les prix, remises et délais sont lus sur la page du marchand puis datés ; ils sont indicatifs et seul le prix affiché chez le marchand fait foi. Certains liens sont affiliés (commission sans surcoût pour vous), ce qui n'influence pas le classement, fondé sur la remise constatée.</p>
+  </section>
+
+  <Faq items={faq} />
+
+  {others.length > 0 && (<section class="mt-10"><h2 class="mb-4 text-xl font-bold text-slate-900">Dans la même catégorie</h2><div class="grid grid-cols-2 gap-4 lg:grid-cols-4">{others.map((p) => <ProductCard p={p} />)}</div></section>)}
+</BaseLayout>

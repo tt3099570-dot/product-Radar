@@ -11,6 +11,6 @@ export default defineConfig({
   site: cfg.siteUrl,
   base: cfg.basePath || '/',
   trailingSlash: 'always',
-  integrations: [mdx(), sitemap({ filter: (page) => !/\/(avis|guides|faq)\//.test(page) })],
+  integrations: [mdx(), sitemap({ filter: (page) => !/\/(avis|guides|faq|recherche)\//.test(page) })],
   vite: { plugins: [tailwindcss()] },
 });

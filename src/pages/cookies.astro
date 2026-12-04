@@ -1,0 +1,41 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import { SITE, breadcrumbLd } from '../lib/site';
+const path = '/cookies/';
+const crumbs = [{ name: 'Accueil', path: '/' }, { name: 'Cookies', path }];
+const analytics = Boolean(SITE.gaId || SITE.clarityId);
+---
+<BaseLayout title={`Cookies et paramètres de confidentialité | ${SITE.siteName}`} description={`Gérez vos choix de cookies sur ${SITE.siteName} : cookies strictement nécessaires, mesure d'audience, cookies des marchands partenaires.`} path={path} jsonLd={[breadcrumbLd(crumbs)]}>
+  <Breadcrumbs items={crumbs} />
+  <article class="prose prose-slate max-w-none">
+    <h1>Cookies et paramètres de confidentialité</h1>
+    <p>Un cookie est un petit fichier enregistré sur votre appareil. Voici ceux qui peuvent être utilisés sur {SITE.siteName} et comment les contrôler.</p>
+    <h2>Cookies strictement nécessaires</h2>
+    <p>Le site n'en dépose aucun. Seul votre choix de consentement est mémorisé dans le stockage local de votre navigateur (clé <code>tp_consent_v1</code>), sans suivi.</p>
+    <h2>Mesure d'audience</h2>
+    {analytics ? (
+      <>
+        <p>{[SITE.gaId && 'Google Analytics', SITE.clarityId && 'Microsoft Clarity'].filter(Boolean).join(' et ')} : statistiques de fréquentation et de clics vers les marchands. Activés <strong>seulement si vous les acceptez</strong>.</p>
+        <div class="not-prose my-4 flex flex-wrap items-center gap-3 rounded-2xl bg-white p-4 ring-1 ring-slate-200">
+          <p class="text-sm">Votre choix actuel : <strong id="consent-state">non défini</strong></p>
+          <button type="button" id="consent-yes" class="rounded-lg px-4 py-2 text-sm font-semibold text-white" style="background:var(--brand)">Accepter la mesure d'audience</button>
+          <button type="button" id="consent-no" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold">Refuser</button>
+        </div>
+      </>
+    ) : <p>Aucun outil de mesure d'audience n'est activé : aucun cookie de ce type n'est déposé.</p>}
+    <h2>Cookies des marchands et réseaux d'affiliation</h2>
+    <p>En cliquant sur un lien vers Amazon, AliExpress ou un autre marchand, vous arrivez sur leur site, qui peut déposer ses propres cookies (suivi de la commission, publicité). Consultez leurs politiques ; vous pouvez aussi paramétrer votre navigateur pour les refuser.</p>
+    <h2>Retirer ou modifier votre consentement</h2>
+    <p>À tout moment, via les boutons ci-dessus ou le lien « Gérer mes cookies » en bas de chaque page. Vous pouvez également supprimer les cookies depuis les réglages de votre navigateur. Pour en savoir plus : <a href="../confidentialite/">politique de confidentialité</a>.</p>
+  </article>
+  <script is:inline>
+    (function () {
+      var st = document.getElementById('consent-state'); if (!st) return;
+      function show() { var c = window.tpConsent && window.tpConsent.get(); st.textContent = !c ? 'non défini' : c.analytics ? 'accepté' : 'refusé'; }
+      document.getElementById('consent-yes').onclick = function () { window.tpConsent.set(true); show(); };
+      document.getElementById('consent-no').onclick = function () { window.tpConsent.set(false); show(); };
+      show(); document.addEventListener('tp-consent', show);
+    })();
+  </script>
+</BaseLayout>

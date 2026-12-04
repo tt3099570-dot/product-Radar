@@ -1,0 +1,14 @@
+---
+const { items, title = 'Questions fréquentes' } = Astro.props as { items: { q: string; a: string }[]; title?: string };
+---
+{items.length > 0 && (
+  <section class="mt-12" aria-labelledby="faq-title">
+    <h2 id="faq-title" class="mb-4 text-xl font-bold text-slate-900">{title}</h2>
+    <div class="space-y-3">{items.map((f) => (
+      <details class="group rounded-xl border border-slate-200 bg-white p-4 open:shadow-sm">
+        <summary class="cursor-pointer list-none font-semibold text-slate-900"><h3 class="inline">{f.q}</h3></summary>
+        <p class="mt-2 text-slate-600">{f.a}</p>
+      </details>
+    ))}</div>
+  </section>
+)}

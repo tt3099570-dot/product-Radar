@@ -1,34 +1,40 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import ProductCard from '../../components/ProductCard.astro';
-import { allProducts, categories } from '../../lib/products';
-import { abs, url, breadcrumbLd, productPath } from '../../lib/site';
+import DealGrid from '../../components/DealGrid.astro';
+import Faq from '../../components/Faq.astro';
+import { allProducts, onlyProducts } from '../../lib/products';
+import { RAYONS, comparatifs, legacyCategoryRedirects, rayonsWith } from '../../lib/rayons';
+import { byDiscount } from '../../lib/deal';
+import { rayonFaq } from '../../lib/faq';
+import { SITE, abs, url, breadcrumbLd, faqLd, productPath, dateFr } from '../../lib/site';
 
 export async function getStaticPaths() {
-  const all = await allProducts();
-  return categories(all).map((c) => ({ params: { category: c.slug }, props: { cat: c, items: all.filter((p) => p.data.categorySlug === c.slug), cats: categories(all) } }));
+  const all = onlyProducts(await allProducts());
+  const rayons = rayonsWith(all);
+  const legacy = legacyCategoryRedirects(all);
+  return [
+    ...rayons.map((r) => ({ params: { category: r.slug }, props: { r, rayons, comps: comparatifs(all).filter((c) => c.rayon.slug === r.slug), redirect: '' } })),
+    ...[...legacy.entries()].filter(([s]) => !rayons.some((r) => r.slug === s)).map(([s, to]) => ({ params: { category: s }, props: { r: null, rayons, comps: [], redirect: to } })),
+  ];
 }
-const { cat, items, cats } = Astro.props;
-const path = `/categories/${cat.slug}/`;
-const crumbs = [{ name: 'Accueil', path: '/' }, { name: cat.name, path }];
-const groups = new Map<string, typeof items>();
-for (const p of items) { const k = p.data.subcategory || 'Autres'; groups.set(k, [...(groups.get(k) ?? []), p]); }
-const active = items.filter((p) => p.data.offerStatus !== 'ended').length;
-const list = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${cat.name} : bons plans et promos`, url: abs(path),
-  mainEntity: { '@type': 'ItemList', itemListElement: items.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(productPath(p.data)), name: p.data.h1 })) } };
+const { r, rayons, comps, redirect } = Astro.props;
+if (redirect) return Astro.redirect(url(`/categories/${redirect}/`), 301);   // anciennes URLs des versions précédentes
+const items = [...r.items].sort((a, b) => (a.data.offerStatus === 'ended' ? 1 : 0) - (b.data.offerStatus === 'ended' ? 1 : 0) || byDiscount(a, b));
+const path = `/categories/${r.slug}/`;
+const crumbs = [{ name: 'Accueil', path: '/' }, { name: r.name, path }];
+const faq = rayonFaq(r.name, r.items);
+const last = r.items.map((p) => p.data.priceDate || '').sort().pop() || '';
+const empty = r.count === 0;
+const ld = [{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${r.name} : bons plans et promos`, url: abs(path), inLanguage: 'fr', ...(last && { dateModified: last }),
+  mainEntity: { '@type': 'ItemList', itemListElement: items.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(productPath(p.data)), name: p.data.h1 })) } }, breadcrumbLd(crumbs), faqLd(faq)];
 ---
-<BaseLayout title={`${cat.name} : bons plans et promos du moment`} description={`Notre sélection de bons plans ${cat.name.toLowerCase()} sur Amazon : ${items.length} produit(s) vérifiés, avec avis, caractéristiques et prix datés.`} path={path} jsonLd={[list, breadcrumbLd(crumbs)]}>
+<BaseLayout title={`${r.name} : bons plans et promos du moment | ${SITE.siteName}`} description={`Les meilleures promotions ${r.name.toLowerCase()} : ${r.blurb}. ${r.active} offre(s) valide(s), prix datés, livraison indicative, avis et points à vérifier.`} path={path} jsonLd={ld} noindex={empty}>
   <Breadcrumbs items={crumbs} />
-  <h1 class="text-3xl font-bold text-slate-900">{cat.name} : bons plans et promos</h1>
-  <p class="mt-2 max-w-3xl text-slate-600">Retrouvez notre sélection de sélection {cat.name.toLowerCase()} : {active} fiche(s) actuellement valides sur {items.length}. Chaque fiche présente les caractéristiques, les avantages, les points à vérifier et le prix ou la tarification vérifiés à la date indiquée.</p>
-  <div class="mt-4 flex flex-wrap gap-2">
-    {cats.filter((c) => c.slug !== cat.slug).map((c) => <a href={url(`/categories/${c.slug}/`)} class="rounded-full bg-teal-100 px-3 py-1 text-sm text-teal-900 hover:bg-teal-200">{c.name}</a>)}
-  </div>
-  {[...groups.entries()].map(([name, list]) => (
-    <section class="mt-10">
-      {groups.size > 1 && <h2 class="mb-4 text-xl font-semibold text-slate-900">{name}</h2>}
-      <div class="grid grid-cols-2 gap-4 md:grid-cols-4">{list.map((p) => <ProductCard p={p} />)}</div>
-    </section>
-  ))}
+  <h1 class="text-3xl font-extrabold text-slate-900"><span aria-hidden="true">{r.icon}</span> {r.name} : bons plans et promos</h1>
+  <p class="mt-2 max-w-3xl text-slate-600">Retrouvez nos bons plans {r.name.toLowerCase()} : {r.blurb}. {empty ? "Aucune offre n'est publiée dans ce rayon pour le moment ; revenez bientôt." : `${r.active} fiche(s) actuellement valide(s) sur ${r.count}, classées par remise.`}{last && <> Prix vérifiés jusqu'au {dateFr(last)}.</>}</p>
+  <ul class="mt-4 flex flex-wrap gap-2 text-sm">{rayons.filter((x) => x.slug !== r.slug && x.core).map((x) => <li><a class="chip block" href={url(`/categories/${x.slug}/`)}>{x.icon} {x.name}</a></li>)}</ul>
+  {comps.length > 0 && (<div class="mt-6 rounded-2xl bg-blue-50 p-4 text-sm"><p class="font-semibold text-slate-900">Comparatifs {r.name.toLowerCase()}</p><ul class="mt-1 flex flex-wrap gap-x-4 gap-y-1">{comps.map((c) => <li><a class="underline" href={url(`/comparatifs/${c.slug}/`)}>Meilleures promotions {c.name.toLowerCase()} ({c.items.length})</a></li>)}</ul></div>)}
+  <div class="mt-6">{!empty && <DealGrid items={items} id={r.slug} />}</div>
+  <Faq items={faq} />
 </BaseLayout>

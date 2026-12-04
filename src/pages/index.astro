@@ -1,31 +1,150 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ProductCard from '../components/ProductCard.astro';
-import { allProducts, categories, onlyProducts, onlyTools } from '../lib/products';
-import { SITE, url, abs } from '../lib/site';
+import DealGrid from '../components/DealGrid.astro';
+import Faq from '../components/Faq.astro';
+import { allProducts, onlyProducts, onlyTools } from '../lib/products';
+import { rayonsWith, comparatifs } from '../lib/rayons';
+import { activeDeals, topDeals, siteStatement, merchantSlug } from '../lib/deal';
+import { homeFaq } from '../lib/faq';
+import { SITE, url, abs, orgLd, faqLd, dateFr, productPath } from '../lib/site';
+
 const every = await allProducts();
 const all = onlyProducts(every);
 const tools = onlyTools(every);
-const cats = categories(every);
-const ld = [{ '@context': 'https://schema.org', '@type': 'WebSite', name: SITE.siteName, alternateName: SITE.siteName.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()), url: abs('/'), description: SITE.homeDescription, inLanguage: SITE.lang },
-  { '@context': 'https://schema.org', '@type': 'Organization', name: SITE.siteName, url: abs('/'), description: SITE.homeDescription, logo: { '@type': 'ImageObject', url: abs('/logo.png'), width: 512, height: 512 }, image: abs('/og-image.jpg') }];
+const active = activeDeals(all);
+const rayons = rayonsWith(all);
+const core = rayons.filter((r) => r.core);
+const extra = rayons.filter((r) => !r.core);
+const dayDeals = topDeals(all, 1).slice(0, 4);
+const moment = [...active].sort((a, b) => +new Date(b.data.updatedAt) - +new Date(a.data.updatedAt)).slice(0, 12);
+const amazon = active.filter((p) => (p.data.merchant || '').toLowerCase() === 'amazon').slice(0, 8);
+const trending = [...active].filter((p) => p.data.discountPct).sort((a, b) => ((b.data.discountPct ?? 0) * Math.log10(10 + (b.data.reviews ?? 0))) - ((a.data.discountPct ?? 0) * Math.log10(10 + (a.data.reviews ?? 0)))).slice(0, 4);
+const comps = comparatifs(all).slice(0, 6);
+const guides = all.filter((p) => p.data.buyingGuide.length > 0).sort((a, b) => +new Date(b.data.updatedAt) - +new Date(a.data.updatedAt)).slice(0, 4);
+const merchants = [...new Set(all.map((p) => p.data.merchant).filter(Boolean))];
+const faq = homeFaq(all);
+const h1 = `${SITE.siteName.toUpperCase()} - Votre Radar des Meilleures Promotions`;
+const sub = "Découvrez chaque jour les meilleures promotions, comparatifs, avis consommateurs et guides d'achat pour acheter au meilleur prix.";
+const lastCheck = all.map((p) => p.data.priceDate || '').sort().pop() || '';
+
+const ld = [
+  { '@context': 'https://schema.org', '@type': 'WebSite', '@id': abs('/') + '#website', name: SITE.siteName, alternateName: SITE.siteName.toUpperCase(), url: abs('/'), description: SITE.homeDescription, inLanguage: SITE.lang,
+    publisher: { '@id': abs('/') + '#organization' },
+    potentialAction: { '@type': 'SearchAction', target: { '@type': 'EntryPoint', urlTemplate: abs('/recherche/') + '?q={search_term_string}' }, 'query-input': 'required name=search_term_string' } },
+  orgLd(),
+  { '@context': 'https://schema.org', '@type': 'CollectionPage', name: h1, url: abs('/'), description: SITE.homeDescription, inLanguage: 'fr', isPartOf: { '@id': abs('/') + '#website' },
+    ...(lastCheck && { dateModified: lastCheck }),
+    mainEntity: { '@type': 'ItemList', itemListElement: moment.slice(0, 10).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(productPath(p.data)), name: p.data.h1 })) } },
+  faqLd(faq),
+];
 ---
 <BaseLayout title={SITE.homeTitle} description={SITE.homeDescription} path="/" jsonLd={ld}>
-  <h1 class="text-3xl font-bold text-slate-900">{SITE.siteName}</h1>
-  <p class="mt-2 max-w-2xl text-slate-600">{SITE.tagline ? SITE.tagline + ' : ' : ''}{SITE.description}</p>
-  {cats.length > 0 && (
-    <div class="mt-6 flex flex-wrap gap-2">
-      {cats.map((c) => <a href={url(`/categories/${c.slug}/`)} class="rounded-full bg-teal-100 px-3 py-1 text-sm text-teal-900 hover:bg-teal-200">{c.name} ({c.count})</a>)}
+  <section class="rounded-3xl px-6 py-10 text-white md:px-10 md:py-14" style="background:linear-gradient(135deg,var(--brand),#13408f)">
+    <p class="text-sm font-semibold uppercase tracking-widest opacity-80">Bons plans · offres immanquables</p>
+    <h1 class="mt-2 max-w-3xl text-3xl font-extrabold leading-tight md:text-5xl">{h1}</h1>
+    <p class="mt-4 max-w-2xl text-lg text-white/90">{sub}</p>
+    <div class="mt-6 flex flex-wrap gap-3">
+      <a href={url('/promotions/')} class="rounded-lg px-5 py-3 font-semibold text-white shadow" style="background:var(--accent)">Voir les offres immanquables</a>
+      <a href={url('/comparatifs/')} class="rounded-lg bg-white/15 px-5 py-3 font-semibold text-white ring-1 ring-white/40 hover:bg-white/25">Comparatifs</a>
     </div>
+    {lastCheck && <p class="mt-5 text-xs text-white/70">{active.length} offre(s) valide(s) · prix vérifiés jusqu'au {dateFr(lastCheck)}</p>}
+  </section>
+
+  <nav aria-label="Catégories" class="mt-8">
+    <h2 class="mb-3 text-xl font-bold text-slate-900">Toutes les catégories</h2>
+    <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
+      {[...core, ...extra].map((r) => (
+        <li><a href={url(`/categories/${r.slug}/`)} class="flex h-full flex-col items-center rounded-2xl border border-slate-200 bg-white px-2 py-4 text-center shadow-sm hover:border-slate-400 hover:shadow">
+          <span class="text-3xl" aria-hidden="true">{r.icon}</span><span class="mt-1 text-sm font-semibold text-slate-900">{r.name}</span>
+          <span class="text-xs text-slate-500">{r.active > 0 ? `${r.active} offre${r.active > 1 ? 's' : ''}` : 'bientôt'}</span></a></li>
+      ))}
+    </ul>
+  </nav>
+
+  {all.length === 0 && <p class="mt-10 text-slate-500">Aucun bon plan publié pour le moment.</p>}
+
+  {dayDeals.length > 0 && (
+    <section class="mt-12" aria-labelledby="promos-jour">
+      <div class="mb-4 flex items-baseline justify-between"><h2 id="promos-jour" class="text-2xl font-bold text-slate-900">🔥 Promotions du jour</h2><a class="text-sm font-medium underline" href={url('/promotions/')}>Tout voir →</a></div>
+      <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">{dayDeals.map((p, i) => <ProductCard p={p} rank={i + 1} />)}</div>
+    </section>
   )}
-  <h2 class="mt-10 mb-4 text-xl font-semibold">Les derniers bons plans</h2>
-  {all.length === 0 ? <p class="text-slate-500">Aucun bon plan publié pour le moment.</p> : (
-    <div class="grid grid-cols-2 gap-4 md:grid-cols-4">{all.slice(0, 24).map((p) => <ProductCard p={p} />)}</div>
+
+  {moment.length > 0 && (
+    <section class="mt-12" aria-labelledby="bons-plans-moment">
+      <h2 id="bons-plans-moment" class="mb-4 text-2xl font-bold text-slate-900">Bons plans du moment : les offres immanquables</h2>
+      <DealGrid items={moment} id="moment" />
+    </section>
   )}
+
+  {amazon.length > 0 && (
+    <section class="mt-12" aria-labelledby="bons-plans-amazon">
+      <div class="mb-4 flex items-baseline justify-between"><h2 id="bons-plans-amazon" class="text-2xl font-bold text-slate-900">Bons plans Amazon</h2><a class="text-sm font-medium underline" href={url('/bons-plans/amazon/')}>Tous les bons plans Amazon →</a></div>
+      <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">{amazon.slice(0, 4).map((p) => <ProductCard p={p} />)}</div>
+    </section>
+  )}
+
+  {comps.length > 0 && (
+    <section class="mt-12" aria-labelledby="comparatifs-populaires">
+      <div class="mb-4 flex items-baseline justify-between"><h2 id="comparatifs-populaires" class="text-2xl font-bold text-slate-900">Comparatifs populaires</h2><a class="text-sm font-medium underline" href={url('/comparatifs/')}>Tous les comparatifs →</a></div>
+      <ul class="grid gap-3 md:grid-cols-2 lg:grid-cols-3">{comps.map((c) => (
+        <li><a href={url(`/comparatifs/${c.slug}/`)} class="block rounded-2xl border border-slate-200 bg-white p-4 shadow-sm hover:shadow">
+          <p class="text-xs font-medium uppercase tracking-wide text-slate-500">{c.rayon.icon} {c.rayon.name}</p>
+          <p class="mt-1 font-semibold text-slate-900">Meilleures promotions {c.name.toLowerCase()}</p>
+          <p class="text-sm text-slate-500">{c.items.length} offres comparées</p></a></li>
+      ))}</ul>
+    </section>
+  )}
+
+  {trending.length > 0 && (
+    <section class="mt-12" aria-labelledby="tendances">
+      <h2 id="tendances" class="mb-1 text-2xl font-bold text-slate-900">Produits tendances</h2>
+      <p class="mb-4 text-sm text-slate-500">Forte remise et nombreux avis d'acheteurs chez le marchand.</p>
+      <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">{trending.map((p) => <ProductCard p={p} />)}</div>
+    </section>
+  )}
+
+  {guides.length > 0 && (
+    <section class="mt-12" aria-labelledby="guides-recents">
+      <h2 id="guides-recents" class="mb-4 text-2xl font-bold text-slate-900">Guides d'achat récents</h2>
+      <ul class="grid gap-3 md:grid-cols-2">{guides.map((p) => (
+        <li><a href={url(productPath(p.data) + '#guide')} class="block rounded-2xl border border-slate-200 bg-white p-4 shadow-sm hover:shadow">
+          <p class="text-xs font-medium uppercase tracking-wide text-slate-500">{p.data.subcategory || p.data.category}</p>
+          <p class="mt-1 font-semibold text-slate-900">Comment bien choisir : {(p.data.subcategory || p.data.category).toLowerCase()}</p>
+          <p class="mt-1 line-clamp-2 text-sm text-slate-600">{p.data.buyingGuide[0].text}</p></a></li>
+      ))}</ul>
+    </section>
+  )}
+
   {tools.length > 0 && (
-    <>
-      <div class="mt-12 mb-4 flex items-baseline justify-between"><h2 class="text-xl font-semibold">Outils IA et logiciels à découvrir</h2><a class="text-sm font-medium text-teal-700 underline" href={url('/outils/')}>Tous les outils →</a></div>
-      <div class="grid grid-cols-2 gap-4 md:grid-cols-4">{tools.slice(0, 8).map((p) => <ProductCard p={p} />)}</div>
-    </>
+    <section class="mt-12">
+      <div class="mb-4 flex items-baseline justify-between"><h2 class="text-2xl font-bold text-slate-900">Outils IA et logiciels à découvrir</h2><a class="text-sm font-medium underline" href={url('/outils/')}>Tous les outils →</a></div>
+      <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">{tools.slice(0, 4).map((p) => <ProductCard p={p} />)}</div>
+    </section>
   )}
+
+  <section class="prose prose-slate mt-16 max-w-none rounded-3xl bg-white p-6 ring-1 ring-slate-200 md:p-10" aria-labelledby="seo-texte">
+    <h2 id="seo-texte">{SITE.siteName}, votre radar des meilleures promotions en France</h2>
+    <p>{siteStatement} Chaque jour, nous repérons les bons plans qui valent vraiment le détour, nous relisons les prix chez les marchands et nous les présentons avec leurs caractéristiques, leurs avantages, leurs points à vérifier et un délai de livraison indicatif. L'objectif est simple : vous aider à faire un achat malin, au meilleur prix, sans passer des heures à comparer des dizaines d'onglets.</p>
+
+    <h2>Comment trouver la meilleure promotion ?</h2>
+    <p>Une promotion n'est intéressante que si son prix de référence est crédible. C'est pourquoi chaque offre publiée affiche le prix actuel, le prix barré lorsqu'il est visible chez le marchand, la remise calculée et la date de la dernière vérification. Nous ne présentons pas comme un bon plan une offre dont la remise n'est pas détectable, et une promotion terminée est signalée puis retirée du site. Pour dénicher la meilleure affaire, comparez toujours le prix, les frais de livraison et le délai annoncé, puis contrôlez le prix final sur la page du marchand : c'est lui qui fait foi.</p>
+
+    <h2>Nos catégories : du high-tech à l'électroménager</h2>
+    <p>Retrouvez les bons plans par univers : {core.map((r, i) => <><a href={url(`/categories/${r.slug}/`)}>{r.name}</a>{i < core.length - 2 ? ', ' : i === core.length - 2 ? ' et ' : '.'}</>)} Chaque catégorie rassemble les offres du moment, classées par remise, avec un comparatif des meilleures promotions dès que plusieurs offres sont comparables.</p>
+    <p>En high-tech, en informatique, en téléphonie et en jeux vidéo, les prix évoluent très vite, surtout lors des temps forts commerciaux comme les soldes, le Black Friday ou les French Days. Un écran, un SSD, un smartphone ou une manette peuvent changer de prix plusieurs fois dans la semaine : nos fiches datent chaque vérification pour que vous sachiez à quel moment l'offre a été constatée.</p>
+    <p>À la maison, au jardin, en cuisine ou en électroménager, la durée de vie, la consommation et la facilité d'entretien comptent autant que le prix. Que vous cherchiez un aspirateur sans fil, une cafetière automatique, une friteuse ou un téléviseur OLED, nos comparatifs mettent en avant les offres réellement en promotion dans chaque catégorie, avec les critères essentiels à vérifier avant d'acheter. Il en va de même pour la beauté, la santé, le sport et l'auto-moto, où l'on compare les caractéristiques, les accessoires fournis et les avis publics des acheteurs.</p>
+
+    <h2>Comparatifs, avis et guides d'achat : notre méthode</h2>
+    <p>Nos comparatifs classent les offres actuellement valides, et chaque fiche produit propose un avis détaillé, la liste des avantages et des points à vérifier, un guide d'achat et une foire aux questions. Nos avis sont des analyses éditoriales fondées sur la fiche du produit, les caractéristiques annoncées et les retours publics des acheteurs. Nous ne réalisons pas de tests en laboratoire et nous le disons clairement : la transparence fait partie de notre promesse. Les guides d'achat expliquent les critères qui comptent vraiment, pour que vous puissiez juger une promotion par vous-même. Consultez notre <a href={url('/methodologie/')}>méthodologie</a>, notre page <a href={url('/about/')}>À propos</a> et la liste de nos <a href={url('/sources/')}>sources</a>.</p>
+
+    <h2>Marchands partenaires et transparence sur l'affiliation</h2>
+    <p>{merchants.length > 0 ? `Nous présentons des offres de ${merchants.join(', ')} et d'autres marchands partenaires.` : 'Nous présentons des offres de marchands partenaires.'} Certains liens sont des liens affiliés : si vous achetez après un clic, nous pouvons toucher une commission, sans aucun surcoût pour vous. Cette commission ne change ni notre sélection ni nos analyses, et nous mentionnons aussi les limites de chaque produit. Le détail est expliqué sur la page <a href={url('/affiliation/')}>Transparence et affiliation</a>.</p>
+
+    <h2>Livraison, retours et mises à jour</h2>
+    <p>Quand le marchand affiche un délai de livraison, nous le reprenons ; sinon nous indiquons une estimation habituelle pour ce marchand, toujours présentée comme indicative. Pour un achat en ligne auprès d'un professionnel, vous disposez en principe d'un droit de rétractation de 14 jours : vérifiez les conditions du marchand au moment de la commande. Nos prix et nos disponibilités sont revérifiés automatiquement à intervalles réguliers, et la date de mise à jour figure sur chaque page.</p>
+  </section>
+
+  <Faq items={faq} title="Questions fréquentes sur les promotions" />
 </BaseLayout>

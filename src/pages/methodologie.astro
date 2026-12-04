@@ -1,23 +1,29 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { SITE, dateFr } from '../lib/site';
+import { SITE, dateFr, url, orgLd } from '../lib/site';
 const updated = new Date().toISOString().slice(0, 10);
 ---
-<BaseLayout title={`Méthodologie : comment ${SITE.siteName} sélectionne et analyse les offres`} description={`Comment ${SITE.siteName} repère les promotions, vérifie les prix et rédige ses avis : sources, fréquence de mise à jour, limites et transparence sur l'affiliation.`} path="/methodologie/">
+<BaseLayout title={`Méthodologie : comment ${SITE.siteName} sélectionne et analyse les offres`} description={`Comment ${SITE.siteName} repère les promotions, vérifie les prix et rédige ses avis : sources, fréquence de mise à jour, limites et transparence sur l'affiliation.`} path="/methodologie/" jsonLd={[orgLd()]}>
   <article class="prose prose-slate max-w-none">
     <h1>Méthodologie de {SITE.siteName}</h1>
     <p class="text-sm text-slate-500">Page mise à jour le {dateFr(updated)}</p>
     <p>{SITE.siteName} présente des bons plans et des fiches d'outils numériques. Cette page explique ce que nous faisons réellement, et ce que nous ne faisons pas.</p>
     <h2>Comment sont sélectionnées les promotions ?</h2>
     <p>Nous retenons les offres qui présentent une remise visible sur la page du marchand, un produit clairement identifié et des informations suffisantes (caractéristiques, photos, avis d'acheteurs lorsqu'ils existent). Les offres sans remise détectable ne sont pas présentées comme des bons plans.</p>
+    <h2>Comparaison des prix</h2>
+    <p>Pour chaque offre, nous lisons le prix actuel et le prix barré affichés par le marchand, nous calculons la remise réelle et nous la comparons à d'autres offres de la même catégorie dans nos <a href={url('/comparatifs/')}>comparatifs</a>. Nous ne reprenons jamais une remise annoncée ailleurs sans la retrouver sur la page du marchand.</p>
+    <h2>Vérification des caractéristiques</h2>
+    <p>Les caractéristiques proviennent de la fiche du marchand ou du fabricant. Nous les reprenons telles quelles, sans en inventer : lorsqu'une information manque (par exemple un code GTIN ou une durée de garantie), nous ne la complétons pas.</p>
+    <h2>Analyse qualité/prix</h2>
+    <p>Nous croisons la remise, le prix, les caractéristiques essentielles pour l'usage visé, la note et le nombre d'avis chez le marchand, ainsi que les frais et le délai de livraison. C'est un repère de lecture, pas un test : le meilleur rapport qualité prix dépend toujours de votre besoin.</p>
     <h2>Comment les prix sont-ils vérifiés ?</h2>
     <p>Les prix et les remises sont relus automatiquement à intervalles réguliers sur la page du marchand. Chaque fiche indique la date de dernière vérification. Lorsqu'une promotion disparaît, la fiche passe en « offre terminée » puis est retirée. Les prix évoluent vite : seul le prix affiché chez le marchand fait foi.</p>
     <h2>Comment rédigeons-nous nos avis ?</h2>
     <p>Nos avis sont des <strong>analyses éditoriales</strong> fondées sur la fiche du produit ou la présentation de l'éditeur, les caractéristiques annoncées et les retours publics des acheteurs. <strong>Nous ne réalisons pas de tests en laboratoire</strong> et nous ne prétendons pas avoir utilisé chaque produit. Chaque avis mentionne ses points forts et ses points à vérifier. Nous n'attribuons pas de note chiffrée propre : la note des acheteurs affichée sur une fiche vient du marchand et est indiquée comme telle.</p>
     <p>Une partie du texte est rédigée avec l'aide d'outils d'intelligence artificielle à partir des données de la fiche, puis relue avant publication.</p>
     <h2>Affiliation et indépendance</h2>
-    <p>Certains liens sont des liens affiliés : nous pouvons toucher une commission si vous achetez, sans surcoût pour vous. Elle ne change pas notre analyse ni le contenu de la fiche. Voir la page <a href="/affiliation/">Transparence</a>.</p>
+    <p>Certains liens sont des liens affiliés : nous pouvons toucher une commission si vous achetez, sans surcoût pour vous. Elle ne change pas notre analyse ni le contenu de la fiche. Voir la page <a href={url('/affiliation/')}>Transparence</a>.</p>
     <h2>Une erreur ou une offre périmée ?</h2>
-    <p>Si vous constatez une information inexacte, signalez-la à la rédaction : nous corrigeons les fiches dès que possible.</p>
+    <p>Si vous constatez une information inexacte, écrivez-nous via la page <a href={url('/contact/')}>Contact</a> : nous corrigeons les fiches dès que possible. Livraison et retours : les délais affichés sont indicatifs et les conditions de retour dépendent du marchand (droit de rétractation de 14 jours en principe pour un achat en ligne auprès d'un professionnel).</p>
   </article>
 </BaseLayout>

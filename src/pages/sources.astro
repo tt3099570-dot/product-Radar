@@ -1,0 +1,42 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import { allProducts } from '../lib/products';
+import { merchantSlug } from '../lib/deal';
+import { SITE, abs, url, dateFr, breadcrumbLd } from '../lib/site';
+const all = await allProducts();
+const counts = new Map<string, number>();
+for (const p of all) { const m = p.data.merchant; if (m) counts.set(m, (counts.get(m) ?? 0) + 1); }
+const merchants = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+const NET: Record<string, string> = { amazon: 'Amazon Partenaires', aliexpress: 'AliExpress', awin: 'Awin', cj: 'CJ Affiliate', impact: 'Impact', partnerize: 'Partnerize', partnerstack: 'PartnerStack', rakuten: 'Rakuten', effiliation: 'Effiliation', tradedoubler: 'Tradedoubler', admitad: 'Admitad', webgains: 'Webgains', kwanko: 'Kwanko', direct: 'programmes partenaires directs' };
+const nets = [...new Set(all.map((p) => NET[p.data.network]).filter(Boolean))];
+const updated = all.map((p) => p.data.updatedAt).sort().pop() || new Date().toISOString().slice(0, 10);
+const path = '/sources/';
+const crumbs = [{ name: 'Accueil', path: '/' }, { name: 'Sources', path }];
+---
+<BaseLayout title={`Sources et marchands consultés | ${SITE.siteName}`} description={`D'où viennent les prix, les caractéristiques et les avis présentés sur ${SITE.siteName} : marchands consultés, données lues, fréquence de vérification et limites.`} path={path} jsonLd={[breadcrumbLd(crumbs)]}>
+  <Breadcrumbs items={crumbs} />
+  <article class="prose prose-slate max-w-none">
+    <h1>Sources et marchands consultés</h1>
+    <p class="text-sm text-slate-500">Page mise à jour le {dateFr(updated)}</p>
+    <p>Pour que vous puissiez vérifier nos informations, voici d'où elles viennent. Nous ne listons que les marchands dont au moins une offre est effectivement publiée sur le site.</p>
+    <h2>Marchands dont les offres sont publiées</h2>
+    {merchants.length === 0 ? <p>Aucun marchand pour le moment.</p> : (
+      <ul>{merchants.map(([m, n]) => <li><strong>{m}</strong> — {n} fiche(s) · <a href={url(`/bons-plans/${merchantSlug(m)}/`)}>voir les bons plans {m}</a></li>)}</ul>
+    )}
+    <p>D'autres marchands (par exemple Fnac, Darty, Cdiscount, Boulanger ou Rakuten) peuvent être ajoutés ; ils apparaîtront sur cette page dès qu'une de leurs offres sera publiée.</p>
+    <h2>Ce que nous lisons chez le marchand</h2>
+    <ul>
+      <li>Le prix actuel, le prix barré et la remise affichés sur la page du produit, avec la date de lecture ;</li>
+      <li>la disponibilité, les caractéristiques techniques et les photos de la fiche ;</li>
+      <li>la note et le nombre d'avis des acheteurs, indiqués comme venant du marchand ;</li>
+      <li>le délai et les frais de livraison lorsqu'ils sont affichés (sinon une estimation habituelle, indiquée comme indicative).</li>
+    </ul>
+    <h2>Repérage des offres</h2>
+    <p>Nous pouvons repérer des offres grâce à des communautés et flux publics de bons plans, mais <strong>le prix publié est toujours relu sur la page du marchand</strong> avant la mise en ligne. Une offre repérée ailleurs n'est jamais publiée telle quelle.</p>
+    <h2>Réseaux d'affiliation</h2>
+    <p>{nets.length > 0 ? `Nos liens passent par : ${nets.join(', ')}.` : "Nos liens peuvent passer par des réseaux d'affiliation."} Une commission peut nous être versée sans surcoût pour vous. Voir <a href={url('/affiliation/')}>Transparence et affiliation</a>.</p>
+    <h2>Limites</h2>
+    <p>Les prix évoluent en continu : un prix peut changer entre notre dernière vérification et votre visite. Seul le prix affiché chez le marchand au moment de l'achat fait foi. Voir notre <a href={url('/methodologie/')}>méthodologie</a>.</p>
+  </article>
+</BaseLayout>

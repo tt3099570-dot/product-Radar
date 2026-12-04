@@ -1,0 +1,39 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import { SITE, abs, dateFr, breadcrumbLd } from '../lib/site';
+const L = SITE.legal || {};
+const v = (x?: string) => (x && x.trim() ? x : 'Non renseigné');
+const path = '/mentions-legales/';
+const crumbs = [{ name: 'Accueil', path: '/' }, { name: 'Mentions légales', path }];
+---
+<BaseLayout title={`Mentions légales | ${SITE.siteName}`} description={`Mentions légales du site ${SITE.siteName} : éditeur, hébergeur, propriété intellectuelle, liens affiliés et responsabilité.`} path={path} jsonLd={[breadcrumbLd(crumbs)]}>
+  <Breadcrumbs items={crumbs} />
+  <article class="prose prose-slate max-w-none">
+    <h1>Mentions légales</h1>
+    <h2>Éditeur du site</h2>
+    <ul>
+      <li>Site : {SITE.siteName} — {abs('/')}</li>
+      <li>Éditeur : {v(L.name)}</li>
+      <li>Statut : {v(L.status)}</li>
+      <li>Directeur de la publication : {v(L.publisher || L.name)}</li>
+      <li>Adresse : {v(L.address)}</li>
+      <li>Contact : {L.email ? <a href={`mailto:${L.email}`}>{L.email}</a> : 'Non renseigné'}</li>
+    </ul>
+    <h2>Hébergement</h2>
+    <p>{v(L.host)}</p>
+    <h2>Objet du site</h2>
+    <p>{SITE.siteName} est un site d'information et de comparaison présentant des promotions, des avis et des guides d'achat. Le site ne vend aucun produit : les achats se font chez les marchands, selon leurs propres conditions.</p>
+    <h2>Liens affiliés</h2>
+    <p>Certains liens sont affiliés : une commission peut nous être versée si vous achetez après un clic, sans surcoût pour vous. En tant que Partenaire Amazon, nous réalisons un bénéfice sur les achats remplissant les conditions requises. Voir la page <a href="../affiliation/">Transparence et affiliation</a>.</p>
+    <h2>Exactitude des informations</h2>
+    <p>Les prix, remises, disponibilités et délais de livraison sont relevés automatiquement chez les marchands, datés et indicatifs. Ils peuvent changer à tout moment : seul le prix affiché chez le marchand lors de l'achat fait foi. {SITE.siteName} ne peut être tenu responsable d'une différence entre l'information publiée et celle du marchand.</p>
+    <h2>Propriété intellectuelle</h2>
+    <p>Les textes, la structure et le logo de ce site sont protégés. Les marques, noms de produits et visuels des produits appartiennent à leurs propriétaires respectifs et sont utilisés pour présenter les offres. Toute reproduction non autorisée est interdite.</p>
+    <h2>Données personnelles et cookies</h2>
+    <p>Voir la <a href="../confidentialite/">politique de confidentialité</a> et la page <a href="../cookies/">Cookies</a>.</p>
+    <h2>Signaler un contenu</h2>
+    <p>Pour signaler une erreur, une offre périmée ou un contenu litigieux, utilisez la page <a href="../contact/">Contact</a>.</p>
+    <p class="text-sm text-slate-500">Dernière mise à jour : {dateFr(new Date().toISOString().slice(0, 10))}</p>
+  </article>
+</BaseLayout>

@@ -1,0 +1,29 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import DealGrid from '../../components/DealGrid.astro';
+import Faq from '../../components/Faq.astro';
+import { allProducts, onlyProducts } from '../../lib/products';
+import { activeDeals, byDiscount } from '../../lib/deal';
+import { rayonsWith } from '../../lib/rayons';
+import { rayonFaq } from '../../lib/faq';
+import { SITE, abs, url, breadcrumbLd, faqLd, productPath, dateFr } from '../../lib/site';
+
+const all = onlyProducts(await allProducts());
+const items = activeDeals(all).sort(byDiscount);
+const rayons = rayonsWith(all).filter((r) => r.active > 0);
+const path = '/promotions/';
+const crumbs = [{ name: 'Accueil', path: '/' }, { name: 'Offres immanquables', path }];
+const faq = rayonFaq('promotions', items).slice(0, 2).concat(rayonFaq('promotions', items).slice(3));
+const last = items.map((p) => p.data.priceDate || '').sort().pop() || '';
+const ld = [{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Bons plans : les offres immanquables', url: abs(path), inLanguage: 'fr', ...(last && { dateModified: last }),
+  mainEntity: { '@type': 'ItemList', itemListElement: items.slice(0, 30).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(productPath(p.data)), name: p.data.h1 })) } }, breadcrumbLd(crumbs), faqLd(faq)];
+---
+<BaseLayout title={`Bons plans : les offres immanquables du moment | ${SITE.siteName}`} description={`Toutes les promotions vérifiées du moment, classées par remise : ${items.length} offre(s) valide(s) avec prix, remise, livraison indicative et avis. Mis à jour ${last ? 'le ' + dateFr(last) : 'régulièrement'}.`} path={path} jsonLd={ld}>
+  <Breadcrumbs items={crumbs} />
+  <h1 class="text-3xl font-extrabold text-slate-900">Bons plans : les offres immanquables</h1>
+  <p class="mt-2 max-w-3xl text-slate-600">Les promotions actuellement valides, classées par remise. Chaque prix est relu sur la page du marchand et daté ; la livraison indiquée est indicative.</p>
+  <ul class="mt-4 flex flex-wrap gap-2 text-sm">{rayons.map((r) => <li><a class="chip block" href={url(`/categories/${r.slug}/`)}>{r.icon} {r.name} ({r.active})</a></li>)}</ul>
+  <div class="mt-6">{items.length === 0 ? <p class="text-slate-500">Aucune offre valide pour le moment.</p> : <DealGrid items={items} id="promos" />}</div>
+  <Faq items={faq} />
+</BaseLayout>

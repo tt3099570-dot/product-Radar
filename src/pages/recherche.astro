@@ -1,0 +1,39 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE, url } from '../lib/site';
+---
+<BaseLayout title={`Recherche | ${SITE.siteName}`} description={`Rechercher une promotion, un produit ou une marque sur ${SITE.siteName}.`} path="/recherche/" noindex>
+  <h1 class="text-3xl font-extrabold text-slate-900">Recherche</h1>
+  <form action={url('/recherche/')} method="get" role="search" class="mt-4 flex max-w-xl">
+    <input id="q" type="search" name="q" placeholder="Produit, marque, catégorie…" aria-label="Rechercher" class="min-w-0 flex-1 rounded-l-lg border border-slate-300 px-3 py-2 outline-none" />
+    <button class="rounded-r-lg px-4 py-2 font-semibold text-white" style="background:var(--accent)">Rechercher</button>
+  </form>
+  <p id="status" class="mt-4 text-sm text-slate-500" role="status"></p>
+  <ul id="results" class="mt-4 grid gap-3 md:grid-cols-2"></ul>
+  <script is:inline define:vars={{ idx: url('/search-index.json') }}>
+    (function () {
+      var q = new URLSearchParams(location.search).get('q') || '', input = document.getElementById('q'), out = document.getElementById('results'), st = document.getElementById('status');
+      input.value = q; if (!q.trim()) { st.textContent = 'Saisissez un mot-clé.'; return; }
+      var norm = function (s) { return (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
+      fetch(idx).then(function (r) { return r.json(); }).then(function (data) {
+        var words = norm(q).split(/\s+/).filter(Boolean);
+        var hits = data.items.map(function (it) {
+          var hay = norm([it.t, it.c, it.s, it.m, it.b, it.k].join(' ')), score = 0;
+          for (var i = 0; i < words.length; i++) { if (hay.indexOf(words[i]) < 0) return null; score += norm(it.t).indexOf(words[i]) >= 0 ? 2 : 1; }
+          return { it: it, score: score + (it.d || 0) / 100 };
+        }).filter(Boolean).sort(function (a, b) { return b.score - a.score; });
+        st.textContent = hits.length + ' résultat(s) pour « ' + q + ' »';
+        hits.slice(0, 40).forEach(function (h) {
+          var it = h.it, li = document.createElement('li'), a = document.createElement('a');
+          a.href = it.u; a.className = 'flex gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm hover:shadow';
+          var img = it.i ? '<img src="' + it.i + '" alt="" width="72" height="72" loading="lazy" class="h-18 w-18 shrink-0 rounded object-contain" />' : '';
+          var price = it.p ? Number(it.p).toLocaleString('fr-FR', { style: 'currency', currency: it.cur || 'EUR' }) : '';
+          a.innerHTML = img + '<div><p class="font-semibold text-slate-900"></p><p class="text-sm text-slate-500"></p></div>';
+          a.querySelector('p.font-semibold').textContent = it.t;
+          a.querySelector('p.text-sm').textContent = [price, it.d ? '-' + it.d + ' %' : '', it.m].filter(Boolean).join(' · ');
+          li.appendChild(a); out.appendChild(li);
+        });
+      }).catch(function () { st.textContent = 'La recherche est momentanément indisponible.'; });
+    })();
+  </script>
+</BaseLayout>

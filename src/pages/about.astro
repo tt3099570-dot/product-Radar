@@ -1,0 +1,34 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import { allProducts, onlyProducts } from '../lib/products';
+import { SITE, abs, url, dateFr, orgLd, breadcrumbLd } from '../lib/site';
+import { siteStatement } from '../lib/deal';
+const all = onlyProducts(await allProducts());
+const updated = all.map((p) => p.data.updatedAt).sort().pop() || new Date().toISOString().slice(0, 10);
+const path = '/about/';
+const crumbs = [{ name: 'Accueil', path: '/' }, { name: 'À propos', path }];
+const ld = [{ '@context': 'https://schema.org', '@type': 'AboutPage', name: `À propos de ${SITE.siteName}`, url: abs(path), inLanguage: 'fr', dateModified: updated, about: { '@id': abs('/') + '#organization' } }, orgLd(), breadcrumbLd(crumbs)];
+---
+<BaseLayout title={`À propos de ${SITE.siteName} : mission, méthode et transparence`} description={`${SITE.siteName} : notre mission, comment nous sélectionnons les promotions, notre méthode de vérification des prix, notre transparence sur l'affiliation.`} path={path} jsonLd={ld}>
+  <Breadcrumbs items={crumbs} />
+  <article class="prose prose-slate max-w-none">
+    <h1>À propos de {SITE.siteName}</h1>
+    <p class="text-sm text-slate-500">Par {SITE.siteName} · page mise à jour le {dateFr(updated)}</p>
+    <p>{siteStatement} Notre rôle : repérer les promotions qui en valent la peine, vérifier leurs prix et les présenter clairement, pour que vous puissiez acheter au meilleur prix en connaissant les avantages et les limites de chaque produit.</p>
+    <h2>Notre mission</h2>
+    <p>Faire gagner du temps et de l'argent aux acheteurs français. Une promotion n'a de valeur que si elle est réelle, datée et comprise : chaque fiche affiche le prix, la remise, la date de vérification, une livraison indicative, des avantages, des points à vérifier et une foire aux questions.</p>
+    <h2>Comment sont sélectionnées les promotions ?</h2>
+    <ul>
+      <li>La remise doit être visible sur la page du marchand (prix barré ou pourcentage affiché) ; sans remise détectable, l'offre n'est pas présentée comme un bon plan.</li>
+      <li>Le produit doit être clairement identifié (titre, marque, caractéristiques, photos), avec des avis d'acheteurs lorsque le marchand en publie.</li>
+      <li>Le prix est relu automatiquement à intervalles réguliers ; une offre terminée est signalée puis retirée.</li>
+    </ul>
+    <h2>Méthodologie</h2>
+    <p>Nos avis sont des analyses éditoriales fondées sur la fiche du produit, les caractéristiques annoncées et les retours publics des acheteurs. <strong>Nous ne réalisons pas de tests en laboratoire</strong> et ne prétendons pas avoir utilisé chaque produit. Une partie du texte est rédigée avec l'aide d'outils d'intelligence artificielle à partir des données de la fiche, puis relue avant publication. Le détail est sur la page <a href={url('/methodologie/')}>Méthodologie</a> ; les marchands consultés sont listés sur la page <a href={url('/sources/')}>Sources</a>.</p>
+    <h2>Transparence et affiliation</h2>
+    <p>Certains liens sont affiliés : nous pouvons toucher une commission si vous achetez après un clic, sans surcoût pour vous. Elle n'influence ni la sélection ni nos analyses. Voir <a href={url('/affiliation/')}>Transparence et affiliation</a>.</p>
+    <h2>Mises à jour et corrections</h2>
+    <p>Chaque page indique sa date de publication et de modification. Si vous constatez une erreur ou une offre périmée, écrivez-nous via la page <a href={url('/contact/')}>Contact</a> : nous corrigeons dès que possible.</p>
+  </article>
+</BaseLayout>
