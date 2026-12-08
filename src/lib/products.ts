@@ -5,8 +5,12 @@ export type Product = CollectionEntry<'products'>;
 export async function allProducts(): Promise<Product[]> {
   const all = await getCollection('products');
   const ended = (p: Product) => (p.data.offerStatus === 'ended' ? 1 : 0);
-  return all.sort((a, b) => ended(a) - ended(b) || +new Date(b.data.updatedAt) - +new Date(a.data.updatedAt));
+  return all.sort((a, b) => ended(a) - ended(b) || byNewest(a, b));
 }
+
+/** Les plus récemment publiés d'abord (updatedAt est réécrit à chaque publication : il ne distingue pas les nouveautés). */
+export const byNewest = (a: Product, b: Product) =>
+  (b.data.publishedAt || '').localeCompare(a.data.publishedAt || '') || (b.data.discountPct ?? 0) - (a.data.discountPct ?? 0);
 
 export const onlyProducts = (all: Product[]) => all.filter((p) => p.data.kind !== 'tool');
 export const onlyTools = (all: Product[]) => all.filter((p) => p.data.kind === 'tool');

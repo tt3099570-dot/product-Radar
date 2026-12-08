@@ -3,7 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import ProductCard from '../components/ProductCard.astro';
 import DealGrid from '../components/DealGrid.astro';
 import Faq from '../components/Faq.astro';
-import { allProducts, onlyProducts, onlyTools } from '../lib/products';
+import { allProducts, onlyProducts, onlyTools, byNewest } from '../lib/products';
 import { rayonsWith, comparatifs } from '../lib/rayons';
 import { activeDeals, topDeals, siteStatement, merchantSlug } from '../lib/deal';
 import { homeFaq } from '../lib/faq';
@@ -16,8 +16,13 @@ const active = activeDeals(all);
 const rayons = rayonsWith(all);
 const core = rayons.filter((r) => r.core);
 const extra = rayons.filter((r) => !r.core);
-const dayDeals = topDeals(all, 1).slice(0, 4);
-const moment = [...active].sort((a, b) => +new Date(b.data.updatedAt) - +new Date(a.data.updatedAt)).slice(0, 12);
+// Nouveautés d'abord : « Promotions du jour » = meilleures remises parmi les produits publiés ces 3 derniers jours
+// (repli sur toutes les offres s'il y en a moins de 4), « Bons plans du moment » = les dernières publications.
+const newest = active.map((p) => p.data.publishedAt).sort().pop() || '';
+const since = newest ? new Date(+new Date(newest.slice(0, 10)) - 2 * 864e5).toISOString().slice(0, 10) : '';
+const fresh = topDeals(all, 1).filter((p) => p.data.publishedAt >= since);
+const dayDeals = (fresh.length >= 4 ? fresh : topDeals(all, 1)).slice(0, 4);
+const moment = [...active].sort(byNewest).slice(0, 12);
 const amazon = active.filter((p) => (p.data.merchant || '').toLowerCase() === 'amazon').slice(0, 8);
 const trending = [...active].filter((p) => p.data.discountPct).sort((a, b) => ((b.data.discountPct ?? 0) * Math.log10(10 + (b.data.reviews ?? 0))) - ((a.data.discountPct ?? 0) * Math.log10(10 + (a.data.reviews ?? 0)))).slice(0, 4);
 const comps = comparatifs(all).slice(0, 6);
@@ -74,7 +79,7 @@ const ld = [
   {moment.length > 0 && (
     <section class="mt-12" aria-labelledby="bons-plans-moment">
       <h2 id="bons-plans-moment" class="mb-4 text-2xl font-bold text-slate-900">Bons plans du moment : les offres immanquables</h2>
-      <DealGrid items={moment} id="moment" />
+      <DealGrid items={moment} id="moment" sort="date" />
     </section>
   )}
 

@@ -9,7 +9,8 @@ const { title, description, path, image, type = 'website', jsonLd = [], noindex 
 const all = await getCollection('products');
 const hasTools = all.some((p) => p.data.kind === 'tool');
 const hasAmazon = all.some((p) => p.data.kind !== 'tool' && p.data.network === 'amazon');
-const rayons = rayonsWith(all as any).filter((r) => r.core);
+// Rayons du menu : ceux qui ont au moins une offre valide (y compris Mode, Bébé & jouets…), les plus fournis d'abord ; les rayons vides (noindex) n'y figurent plus.
+const rayons = rayonsWith(all as any).filter((r) => r.active > 0 && r.slug !== 'autres').sort((a, b) => b.active - a.active);
 const analytics = Boolean(SITE.gaId || SITE.clarityId);
 const legalName = SITE.legal?.name || SITE.siteName;
 const canonical = abs(path);

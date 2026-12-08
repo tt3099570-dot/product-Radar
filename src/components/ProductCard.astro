@@ -6,7 +6,7 @@ const d = p.data, img = d.images[0], ended = d.offerStatus === 'ended';
 const saving = d.price && d.listPrice ? Math.round((Number(d.listPrice) - Number(d.price)) * 100) / 100 : 0;
 ---
 <article class="deal-card group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
-  data-disc={ended ? 0 : d.discountPct ?? 0} data-price={d.price ?? ''} data-date={d.updatedAt} data-merchant={d.merchant || ''}>
+  data-disc={ended ? 0 : d.discountPct ?? 0} data-price={d.price ?? ''} data-date={d.publishedAt} data-merchant={d.merchant || ''}>
   {rank && <span class="absolute right-3 top-3 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-slate-900 text-xs font-bold text-white">{rank}</span>}
   {ended && <span class="absolute left-3 top-3 z-10 rounded-md bg-slate-700 px-2.5 py-1 text-xs font-bold text-white shadow">Offre terminée</span>}
   {d.discountPct && !ended && <span class="absolute left-3 top-3 z-10 rounded-md px-2.5 py-1 text-sm font-extrabold text-white shadow" style="background:var(--accent)">-{d.discountPct} %</span>}

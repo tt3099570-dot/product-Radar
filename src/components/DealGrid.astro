@@ -1,19 +1,24 @@
 ---
 import ProductCard from './ProductCard.astro';
 import type { Product } from '../lib/products';
-const { items, id = 'grid', cols = 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4' } = Astro.props as { items: Product[]; id?: string; cols?: string };
-const merchants = [...new Set(items.map((p) => p.data.merchant).filter(Boolean))];
+const { items, id = 'grid', cols = 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4', sort = 'disc' } = Astro.props as { items: Product[]; id?: string; cols?: string; sort?: 'disc' | 'date' | 'asc' | 'desc' };
+// Nom de marchand propre pour le bouton (« aliexpress. » → « AliExpress ») ; le filtre compare une clé normalisée.
+const key = (m: string) => m.toLowerCase().replace(/[^a-z0-9]+/g, '');
+const pretty: Record<string, string> = { amazon: 'Amazon', aliexpress: 'AliExpress', cdiscount: 'Cdiscount', fnac: 'Fnac', darty: 'Darty', boulanger: 'Boulanger' };
+const merchants = [...new Map(items.map((p) => p.data.merchant).filter(Boolean).map((m) => [key(m!), pretty[key(m!)] || m!.replace(/[.\s]+$/, '')])).entries()];
+const live = items.filter((p) => p.data.offerStatus !== 'ended');
+const counts = { 30: live.filter((p) => (p.data.discountPct ?? 0) >= 30).length, 50: live.filter((p) => (p.data.discountPct ?? 0) >= 50).length };
 ---
 <div data-dealgrid={id}>
   {items.length > 1 && (
     <div class="mb-4 flex flex-wrap items-center gap-2 text-sm" role="group" aria-label="Filtrer les offres">
-      <button type="button" data-f="all" class="chip" aria-pressed="true">Toutes</button>
-      <button type="button" data-f="30" class="chip" aria-pressed="false">-30 % et plus</button>
-      <button type="button" data-f="50" class="chip" aria-pressed="false">-50 % et plus</button>
-      {merchants.length > 1 && merchants.map((m) => <button type="button" data-m={m} class="chip" aria-pressed="false">{m}</button>)}
+      <button type="button" data-f="0" class="chip" aria-pressed="true">Toutes ({items.length})</button>
+      {counts[30] > 0 && <button type="button" data-f="30" class="chip" aria-pressed="false">-30 % et plus ({counts[30]})</button>}
+      {counts[50] > 0 && <button type="button" data-f="50" class="chip" aria-pressed="false">-50 % et plus ({counts[50]})</button>}
+      {merchants.length > 1 && merchants.map(([k, label]) => <button type="button" data-m={k} class="chip" aria-pressed="false">{label}</button>)}
       <label class="ml-auto flex items-center gap-2 text-slate-600">Trier
         <select data-sort class="rounded-md border border-slate-300 bg-white px-2 py-1">
-          <option value="disc">Plus forte remise</option><option value="date">Plus récentes</option><option value="asc">Prix croissant</option><option value="desc">Prix décroissant</option>
+          <option value="disc" selected={sort === 'disc'}>Plus forte remise</option><option value="date" selected={sort === 'date'}>Plus récentes</option><option value="asc" selected={sort === 'asc'}>Prix croissant</option><option value="desc" selected={sort === 'desc'}>Prix décroissant</option>
         </select>
       </label>
     </div>
@@ -21,25 +26,43 @@ const merchants = [...new Set(items.map((p) => p.data.merchant).filter(Boolean))
   <div class={`grid gap-4 ${cols}`} data-list>{items.map((p) => <ProductCard p={p} />)}</div>
   <p data-empty hidden class="py-8 text-center text-slate-500">Aucune offre ne correspond à ce filtre.</p>
 </div>
+<style is:global>
+  /* Les cartes sont en display:flex : cette règle garantit que l'attribut hidden les masque bien. */
+  [data-dealgrid] [data-list] > [hidden] { display: none !important; }
+</style>
 <script>
+  // Filtres cumulables : une remise minimale ET (au choix) un marchand. Le tri ne réinitialise pas les filtres.
+  const key = (m: string) => m.toLowerCase().replace(/[^a-z0-9]+/g, '');
   document.querySelectorAll<HTMLElement>('[data-dealgrid]').forEach((root) => {
     const list = root.querySelector<HTMLElement>('[data-list]')!, empty = root.querySelector<HTMLElement>('[data-empty]')!;
     const cards = Array.from(list.children) as HTMLElement[];
     let min = 0, merchant = '';
     const apply = () => {
       let n = 0;
-      cards.forEach((c) => { const ok = Number(c.dataset.disc || 0) >= min && (!merchant || c.dataset.merchant === merchant); c.hidden = !ok; if (ok) n++; });
+      cards.forEach((c) => {
+        const ok = Number(c.dataset.disc || 0) >= min && (!merchant || key(c.dataset.merchant || '') === merchant);
+        c.hidden = !ok; if (ok) n++;
+      });
       empty.hidden = n > 0;
+      root.querySelectorAll<HTMLButtonElement>('[data-f]').forEach((x) => x.setAttribute('aria-pressed', String(Number(x.dataset.f) === min && (min > 0 || !merchant))));
+      root.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.m === merchant)));
     };
-    root.querySelectorAll<HTMLButtonElement>('[data-f],[data-m]').forEach((b) => b.addEventListener('click', () => {
-      if (b.dataset.f) { min = b.dataset.f === 'all' ? 0 : Number(b.dataset.f); merchant = ''; } else { merchant = merchant === b.dataset.m ? '' : b.dataset.m!; }
-      root.querySelectorAll<HTMLButtonElement>('[data-f],[data-m]').forEach((x) => x.setAttribute('aria-pressed', String((x.dataset.f && !merchant && ((x.dataset.f === 'all' && !min) || Number(x.dataset.f) === min)) || (x.dataset.m && x.dataset.m === merchant))));
+    root.querySelectorAll<HTMLButtonElement>('[data-f]').forEach((b) => b.addEventListener('click', () => {
+      min = Number(b.dataset.f); if (min === 0) merchant = '';   // « Toutes » efface tous les filtres
       apply();
+    }));
+    root.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => b.addEventListener('click', () => {
+      merchant = merchant === b.dataset.m ? '' : b.dataset.m!; apply();
     }));
     root.querySelector<HTMLSelectElement>('[data-sort]')?.addEventListener('change', (e) => {
       const v = (e.target as HTMLSelectElement).value;
       const num = (c: HTMLElement, k: string) => Number(c.dataset[k] || 0);
-      [...cards].sort((a, b) => v === 'disc' ? num(b, 'disc') - num(a, 'disc') : v === 'asc' ? num(a, 'price') - num(b, 'price') : v === 'desc' ? num(b, 'price') - num(a, 'price') : (b.dataset.date || '').localeCompare(a.dataset.date || '')).forEach((c) => list.appendChild(c));
+      // Sans prix connu, la carte va en fin de liste pour les tris par prix.
+      const price = (c: HTMLElement, dir: number) => (c.dataset.price ? Number(c.dataset.price) : dir * Infinity);
+      [...cards].sort((a, b) => (v === 'disc' ? num(b, 'disc') - num(a, 'disc')
+        : v === 'asc' ? price(a, 1) - price(b, 1)
+        : v === 'desc' ? price(b, -1) - price(a, -1)
+        : (b.dataset.date || '').localeCompare(a.dataset.date || '')) || 0).forEach((c) => list.appendChild(c));
     });
   });
 </script>

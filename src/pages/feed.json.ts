@@ -17,7 +17,7 @@ export const GET: APIRoute = async () => {
       return {
         id: page, url: page, title: d.h1, summary: d.summary || d.description, content_text: [d.summary || d.intro, ...d.pros.slice(0, 4).map((x) => `- ${x}`)].join('\n'),
         image: pin ? abs(pin.image) : d.images[0] ? abs(d.images[0].src) : undefined,
-        date_published: new Date(d.publishedAt).toISOString(), date_modified: new Date(d.updatedAt).toISOString(),
+        date_published: new Date(d.publishedAt.slice(0, 10)).toISOString(), date_modified: new Date(d.updatedAt).toISOString(),
         tags: [d.category, d.subcategory, d.merchant, d.brand].filter(Boolean),
         attachments: d.images.map((i) => ({ url: abs(i.src), mime_type: i.src.endsWith('.png') ? 'image/png' : 'image/webp', title: i.alt })),
         _pinterest: pin ? { title: pin.title, description: pin.description, image_url: abs(pin.image), image_width: pin.width, image_height: pin.height,

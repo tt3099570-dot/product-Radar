@@ -39,7 +39,7 @@ export async function GET(context) {
       ].filter(Boolean).join('');
       const gallery = d.images.map((i) => `<media:content url="${abs(i.src)}" medium="image" type="${mime(i.src)}"><media:title>${esc(i.alt)}</media:title></media:content>`).join('');
       return {
-        title: d.pin?.title ?? d.h1, description: d.description, link: url(productPath(d)), pubDate: new Date(d.publishedAt),
+        title: d.pin?.title ?? d.h1, description: d.description, link: url(productPath(d)), pubDate: new Date(d.publishedAt.slice(0, 10)),   // jour seul, comme avant : Make ne doit pas reprendre d’anciens produits
         categories: [d.category, d.subcategory, d.merchant].filter(Boolean),
         ...(main && { enclosure: { url: mainAbs, length: sizeOf(main), type: mime(main) } }),
         content: `${mainAbs ? `<p><img src="${mainAbs}" alt="${esc(alt)}" width="${d.pin?.width ?? ''}" height="${d.pin?.height ?? ''}"/></p>` : ''}<p>${esc(d.summary || d.description)}</p>${d.kind !== 'tool' && deal.priceText ? `<p><strong>Prix : ${esc(deal.priceText)}</strong></p>` : ''}${deal.delivery ? `<p>${esc(deal.delivery)}</p>` : ''}`,
